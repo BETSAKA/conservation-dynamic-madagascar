@@ -935,12 +935,13 @@ cat(
 Une protection temporaire sans date de fin masque pour toujours le statut de la baseline WDPCA (voir `generate_timeline()` : la baseline n'est utilisée que dans les intervalles sans amendement actif). Si la WDPCA indique qu'une aire protégée est désignée (`STATUS = "Designated"`) à une année postérieure au début de la protection temporaire, l'absence de date de fin trahit presque toujours un décret de création définitive non rattaché à l'aire (texte absent de CNLEGIS, texte rattaché à une autre aire, texte visant un complexe). Cette validation interrompt la production dans ce cas, sauf pour les exceptions documentées ci-dessous.
 
 ```{r registry-open-temporary-validation}
-# Documented exceptions: permanent decree not yet located.
-# - 555697875 Complexe Lac Foret Ambondrobe: WDPCA "Designated 2015" (PHP,
-#   categorie V) ; decret de creation definitive a retrouver (numero a
-#   confirmer, les sources secondaires citent 2015-758 qui correspond dans
-#   CNLEGIS a Loky Manambato).
-pending_permanent_decree <- c(555697875)
+# Documented exceptions: permanent decree not yet located. None at present.
+# The Ambondrobe case (555697875) is resolved: the CNLEGIS metadata defect on
+# decree 2015-758 (objet wrongly carrying Loky Manambato's title) is corrected
+# in 03_legal_docs.qmd, which also adds decree 2015-759 for Loky Manambato;
+# the integral text and the protectedareas.mg record confirm decree 2015-758
+# (2015-04-28) for Ambondrobe.
+pending_permanent_decree <- character(0)
 
 open_temp_check <- amendments$attribute |>
   filter(amendment_type == "temporary_protection", is.na(valid_to)) |>
@@ -1096,13 +1097,23 @@ if (length(missing_baseline_ids) > 0L) {
 #   (555697907) (+1 permanent state each, closing their 2013 temporary
 #   protection), and fixing the Ankafobe (555790172) / Angavo (555549450)
 #   mislink (+4 states for Ankafobe: 2008, 2010, 2013, 2018 before its
-#   2021 permanent state; net 0 for Angavo).
-snapshot_expected <- c(
-  rows = 444L,
-  state_ids = 374L,
-  wdpaids = 168L,
-  baseline_represented = 167L
+#   2021 permanent state; net 0 for Angavo);
+# - correcting the CNLEGIS metadata defect on decree 2015-758 and adding
+#   decree 2015-759 in 03_legal_docs.qmd: Ambondrobe (555697875) gains one
+#   permanent state when its 2013 temporary protection closes (+1 state);
+#   explicit status_change amendments for COMATSA Sud (555697904),
+#   Mahimborondro (555697905) and the CAPAM complex (555697871) replace
+#   their single baseline-fallback states (net 0 each). Values to be
+#   confirmed by the render.
+# Expected values live in data/id/snapshot_expected.csv, the single source of
+# truth shared with the render-time test suite (tests/testthat/test-snapshot.R).
+# Update the CSV after an intentional, documented change of the snapshot.
+snapshot_expected_csv <- readr::read_csv(
+  "data/id/snapshot_expected.csv",
+  col_types = "ci",
+  show_col_types = FALSE
 )
+snapshot_expected <- setNames(snapshot_expected_csv$value, snapshot_expected_csv$metric)
 snapshot_observed <- c(
   rows = nrow(dynamic_wdpa_full),
   state_ids = n_distinct(dynamic_wdpa_full$state_id),
@@ -1245,6 +1256,22 @@ cat(
   length(keys_by_format$RDS),
   " identical row keys across RDS, GeoPackage and Parquet)\n"
 )
+```
+
+## Tests unitaires au rendu
+
+Le jeu consolidé est vérifié par la suite de tests `tests/testthat/` : cohérence des intervalles d'états, règle d'héritage UICN des états temporaires, identité des sites mandataires internationaux, intégrité référentielle croisée avec le registre d'amendements et le corpus juridique, trajectoires épinglées des sites corrigés en décembre 2026, et concordance des trois formats d'export. Tout échec interrompt le rendu.
+
+```{r tests-timeline}
+# Render-time unit tests for the consolidated dataset (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("timeline")
+```
+
+```{r tests-snapshot}
+# Render-time unit tests for the published-snapshot counts (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("snapshot")
 ```
 
 ## Exemples de chronologies

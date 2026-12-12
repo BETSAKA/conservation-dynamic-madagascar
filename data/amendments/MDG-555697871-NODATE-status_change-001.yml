@@ -1,0 +1,29 @@
+amendment_id: MDG-555697871-NODATE-status_change-001
+iso3: MDG
+wdpaid: 555697871
+wdpa_name: Complexe des  AP Ambohimirahavavy Marivorahona
+amendment_kind: attribute
+amendment_type: status_change
+valid_from: '2015-04-28'
+legal_instrument:
+  source: CNLEGIS
+  type: décret
+  number: 2015-782
+  date: '2015-04-28'
+  id: '46880'
+  url: https://cnlegis.gov.mg/page_num_find_direct/?2015-782
+temporal_description: Changement de statut depuis le 2015-04-28 selon décret n. 2015-782
+  du 2015-04-28.
+notes: Décret n°2015-782 du 28 avril 2015 créant le regroupement dénommé Complexe
+  des Aires Protégées Ambohimirahavavy-Marivorahona (article premier), composé de
+  la RRN de COMATSA-Nord (catégorie VI), du PHP de COMATSA-Sud (catégorie V), de la
+  RNI de Tsaratanàna et de ses extensions (catégorie I), de la RRN de Mahimborondro
+  (catégorie VI) et du PHP de Bemanevika (catégorie V). Corrige les attributs fautifs
+  de la baseline WDPCA (DESIG 'National Park', STATUS_YR 0) ; le regroupement ne reçoit
+  pas de catégorie UICN unique, chaque composante portant la sienne.
+attributes:
+  DESIG: Complexe des Aires Protégées
+  DESIG_ENG: Protected Area Complex
+  DESIG_TYPE: National
+  IUCN_CAT: Not Reported
+  STATUS: Designated

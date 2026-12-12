@@ -13,6 +13,7 @@ data/*
 !data/id/
 data/id/*
 !data/id/international_wdpa_proxies.csv
+!data/id/snapshot_expected.csv
 /.quarto/
 *.Rproj
 Backlog*

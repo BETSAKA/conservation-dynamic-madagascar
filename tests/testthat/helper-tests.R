@@ -38,17 +38,20 @@ load_legal_texts <- function(
   path = repo_path("data", "id", "legal_texts.rds")
 ) {
   if (!file.exists(path)) {
-    testthat::skip("Artifact not built yet (run 03_legal_docs.qmd): ", path)
+    testthat::skip(paste0(
+      "Artifact not built yet (run 03_legal_docs.qmd): ",
+      path
+    ))
   }
   readr::read_rds(path)
 }
 
 load_dynamic_wdpa <- function(path = repo_path("data", "dynamic_wdpa.rds")) {
   if (!file.exists(path)) {
-    testthat::skip(
+    testthat::skip(paste0(
       "Artifact not built yet (run 09_consolidation_rules.qmd): ",
       path
-    )
+    ))
   }
   readRDS(path)
 }
@@ -58,7 +61,7 @@ load_dynamic_wdpa <- function(path = repo_path("data", "dynamic_wdpa.rds")) {
 load_amendments <- function(dir = repo_path("data", "amendments")) {
   files <- list.files(dir, pattern = "\\.yml$", full.names = TRUE)
   if (length(files) == 0) {
-    testthat::skip("No YAML amendments found in ", dir)
+    testthat::skip(paste0("No YAML amendments found in ", dir))
   }
   purrr::map_dfr(files, function(f) {
     a <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
@@ -90,7 +93,7 @@ load_baseline_mdg <- function(
   path = repo_path("data", "WDPA_WDOECM_Nov2025_Public_MDG.zip")
 ) {
   if (!file.exists(path)) {
-    testthat::skip("WDPA baseline zip not available: ", path)
+    testthat::skip(paste0("WDPA baseline zip not available: ", path))
   }
   if (is.null(.baseline_cache$mdg)) {
     .baseline_cache$mdg <- wdpar::wdpa_read(path) |>

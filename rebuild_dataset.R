@@ -25,7 +25,8 @@ required_packages <- c(
   "yaml",
   "wdpar",
   "lubridate",
-  "arrow"
+  "arrow",
+  "testthat"
 )
 
 missing_packages <- required_packages[

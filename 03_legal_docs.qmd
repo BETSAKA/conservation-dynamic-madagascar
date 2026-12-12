@@ -637,12 +637,134 @@ decision_pa <- decision_pa %>%
     !(num_texte %in% blanket_decrees & WDPAID %in% pre_existing_wdpaids)
   )
 
+# Corrections de défauts de métadonnées CNLEGIS. Convention déjà retenue pour
+# Manjakatompo (2015-711, attribué par erreur à Marolambo) : le texte intégral
+# prime sur l'objet.
+
+# 1. Décret 2015-758 du 28 avril 2015. L'objet CNLEGIS reprend par erreur le
+#    titre du décret 2015-759 (Loky Manambato), tandis que le texte intégral
+#    crée le "Complexe Lac-Forêt Ambondrobe" (Paysage Harmonieux Protégé,
+#    catégorie V, 6 133 ha). Vérifications : texte intégral de cette ligne
+#    (html_fr) et fiche Ambondrobe de protectedareas.mg ("Selon le Décret
+#    n° 2015-758 du 28 avril 2015"). La ligne est ré-attribuée à Ambondrobe ;
+#    le décret 2015-759 de Loky Manambato est ajouté séparément (point 2).
+decision_pa <- decision_pa %>%
+  mutate(
+    WDPA_NAME = ifelse(num_texte == "2015-758", "Complexe Lac Forêt Ambondrobe", WDPA_NAME),
+    WDPAID = ifelse(num_texte == "2015-758", 555697875, WDPAID),
+    ap_nom_texte = ifelse(num_texte == "2015-758", "Complexe Lac-Forêt Ambondrobe", ap_nom_texte),
+    objet_texte = ifelse(
+      num_texte == "2015-758",
+      "Portant création de l'Aire Protégée dénommée \"Complexe Lac-Forêt Ambondrobe\".",
+      objet_texte
+    ),
+    notes_texte = ifelse(
+      num_texte == "2015-758",
+      paste(
+        "Métadonnées CNLEGIS corrigées : l'objet reprenait par erreur le titre",
+        "du décret 2015-759 (Loky Manambato) ; le texte intégral crée le",
+        "Complexe Lac-Forêt Ambondrobe (cf. protectedareas.mg, fiche Ambondrobe)."
+      ),
+      notes_texte
+    )
+  )
+
+# Garde-fou : le texte intégral de la ligne 2015-758 doit bien concerner
+# Ambondrobe (protection contre un changement du corpus source).
+stopifnot(grepl(
+  "Ambondrobe",
+  decision_pa %>% filter(num_texte == "2015-758") %>% pull(html_fr),
+  ignore.case = TRUE
+))
+
+# 2. Décret 2015-759 du 28 avril 2015 (Loky Manambato) : absent du corpus
+#    scrapé. Numéro, date et objet vérifiés sur protectedareas.mg (document
+#    163248, "DECRET N°2015-759. Portant création de l'Aire Protégée dénommée
+#    Loky Manamabato, Communes rurales Ampasikinana, Maromokotra, Nosibe,
+#    Daraina, District Vohemar, Région SAVA"). Le texte intégral reste à
+#    re-récupérer depuis CNLEGIS.
+decret_2015_759 <- tibble::tibble(
+  date_texte = as.Date("2015-04-28"),
+  ap_nom_texte = "Loky Manambato",
+  WDPA_NAME = "Loky Manambato",
+  WDPAID = 555697908,
+  texte = NA_character_,
+  type_texte = "Décret",
+  num_texte = "2015-759",
+  num_texte_variante = "D2015-759",
+  id_texte = NA_character_,
+  objet_texte = paste(
+    "Portant création de l'Aire Protégée dénommée \"Loky Manambato\",",
+    "Communes rurales Ampasikinana, Maromokotra, Nosibe, Daraina,",
+    "District de Vohémar, Région SAVA."
+  ),
+  type_decision = "creation_definitive",
+  date_jo = as.Date(NA),
+  page_jo = NA_character_,
+  etat_texte = "En vigueur",
+  notes_texte = paste(
+    "Ligne ajoutée manuellement : décret absent du corpus scrapé ; numéro,",
+    "date et objet vérifiés sur protectedareas.mg (document 163248).",
+    "Texte intégral à re-récupérer depuis CNLEGIS."
+  ),
+  ministeres = NA_character_,
+  html_fr = NA_character_,
+  html_mg = NA_character_,
+  doc_pdf_fr = NA_character_,
+  doc_pdf_mg = NA_character_
+)
+decision_pa <- decision_pa %>% bind_rows(decret_2015_759)
+
+# 3. Décret 2015-782 du 28 avril 2015 : le texte intégral crée le complexe
+#    CAPAM ("regroupement des Aires Protégées de différents statuts dénommé
+#    Complexe des Aires Protégées Ambohimirahavavy-Marivorahona") composé de
+#    la RRN de COMATSA-Nord (catégorie VI, 237 883 ha), du PHP de COMATSA-Sud
+#    (catégorie V, 80 204 ha), de la RNI de Tsaratanàna et de ses extensions
+#    (catégorie I), de la RRN de Mahimborondro (catégorie VI, 75 163 ha) et du
+#    PHP de Bemanevika (catégorie V, 35 605 ha). La ligne unique du corpus
+#    n'était rattachée qu'au complexe (555697871) ; elle est dupliquée pour
+#    chaque composante nouvelle, comme pour le décret 2015-808.
+composantes_2015_782 <- tibble::tibble(
+  WDPAID = c(555697907, 555697904, 555697906, 555697905),
+  WDPA_NAME = c("COMATSA Nord", "COMATSA Sud", "Bemanevika", "Mahimborondro")
+)
+ligne_2015_782 <- decision_pa %>%
+  filter(num_texte == "2015-782") %>%
+  slice(1)
+expansion_2015_782 <- ligne_2015_782[rep(1, nrow(composantes_2015_782)), ]
+expansion_2015_782$WDPAID <- composantes_2015_782$WDPAID
+expansion_2015_782$WDPA_NAME <- composantes_2015_782$WDPA_NAME
+expansion_2015_782$ap_nom_texte <- composantes_2015_782$WDPA_NAME
+decision_pa <- decision_pa %>% bind_rows(expansion_2015_782)
+
+# Validation des corrections
+stopifnot(
+  nrow(decision_pa %>% filter(num_texte == "2015-782")) == 5L,
+  nrow(decision_pa %>% filter(num_texte == "2015-758")) == 1L,
+  nrow(decision_pa %>% filter(num_texte == "2015-759")) == 1L,
+  decision_pa %>% filter(num_texte == "2015-758") %>% pull(WDPAID) == 555697875,
+  decision_pa %>% filter(num_texte == "2015-759") %>% pull(WDPAID) == 555697908
+)
+cat(paste0(
+  "Corrections CNLEGIS : 2015-758 re-attribue a Ambondrobe (555697875) ; ",
+  "2015-759 ajoute pour Loky Manambato (555697908) ; 2015-782 duplique pour ",
+  "les 4 composantes nouvelles du complexe CAPAM\n"
+))
+
 write_rds(decision_pa, "data/id/legal_texts.rds")
 zip::zip(
   "data/id/legal_texts.zip",
   files = "data/id/legal_texts.rds",
   mode = "cherry-pick"
 )
+```
+
+Le registre est vérifié par une série de tests unitaires exécutés au moment du rendu : unicité des liens texte-site, expansion complète des décrets multi-sites, gardes-fous sur les liens corrigés (décrets 2015-758, 2015-759 et 2015-782, textes d'Ankafobe). Tout échec interrompt le rendu.
+
+```{r tests-legal_texts}
+# Render-time unit tests for data/id/legal_texts.rds (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("legal_texts")
 ```
 
 La base ainsi consolidée peut servir de référence pour des travaux d’analyse juridique, historique ou spatiale sur la dynamique des aires protégées à Madagascar. Elle constitue aussi une base d’appui pour la production d’indicateurs ou la vérification des statuts réglementaires.

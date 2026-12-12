@@ -1,0 +1,27 @@
+amendment_id: MDG-555697904-NODATE-status_change-001
+iso3: MDG
+wdpaid: 555697904
+wdpa_name: COMATSA Sud
+amendment_kind: attribute
+amendment_type: status_change
+valid_from: '2015-04-28'
+legal_instrument:
+  source: CNLEGIS
+  type: décret
+  number: 2015-782
+  date: '2015-04-28'
+  id: '46880'
+  url: https://cnlegis.gov.mg/page_num_find_direct/?2015-782
+temporal_description: Changement de statut depuis le 2015-04-28 selon décret n. 2015-782
+  du 2015-04-28.
+notes: Décret n°2015-782 du 28 avril 2015 portant création du complexe CAPAM, dont
+  le Paysage Harmonieux Protégé de COMATSA-Sud (catégorie V, 80 204 ha) est une composante
+  (article premier). Remplace l'état de baseline hérité, daté seulement à l'année
+  (2015-01-01). La couverture antérieure par les arrêtés de protection temporaire
+  globaux reste à vérifier sur la liste annexe des arrêtés.
+attributes:
+  DESIG: Paysage Harmonieux Protégé
+  DESIG_ENG: Protected Landscape
+  DESIG_TYPE: National
+  IUCN_CAT: V
+  STATUS: Designated

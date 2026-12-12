@@ -2238,7 +2238,7 @@ fat <- fat |>
 
 ### Loky Manambato
 
-Les données WDPA pour le `WDPAID 555697908` indiquent un `STATUS_YR=2015`, correspondant au décret de création définitive `2015-758`. Les textes CNLEGIS actuellement appariés documentent directement ce décret ainsi qu'un arrêté de délégation de gestion temporaire `15862/2013`.
+Les données WDPA pour le `WDPAID 555697908` indiquent un `STATUS_YR=2015`, correspondant au décret de création définitive `2015-759`. Le numéro `2015-758` parfois associé à cette aire résultait d'un défaut de métadonnées CNLEGIS : l'objet du décret 2015-758, qui crée en réalité le Complexe Lac-Forêt Ambondrobe, reprenait le titre du décret 2015-759 ; cette ligne est corrigée dans 03_legal_docs.qmd, qui ajoute également le décret 2015-759 au corpus. Les textes CNLEGIS documentent en outre un arrêté de délégation de gestion temporaire `15862/2013`.
 
 ```{r loky-manambato-cnlegis}
 show_cnlegis_for_pa(555697908, pa_decisions)
@@ -2246,7 +2246,7 @@ show_cnlegis_for_pa(555697908, pa_decisions)
 
 Des sources complémentaires suggèrent une antériorité plus ancienne. Le PGES finalisé en 2010 indique que le territoire de Loky-Manambato bénéficiait auparavant d'une protection temporaire puis d'un statut de Station Forestière à Usage Multiple (SFUM) par l'arrêté `5862/05-MINENVEF` du `31 mai 2005`. En cohérence avec la logique retenue dans ce travail, ce statut de SFUM n'est pas considéré ici comme un statut d'aire protégée en lui-même. Nous ne retenons donc pas `2005` comme début de conservation.
 
-L'arrêté `15862/2013` précise qu'il est pris en application de l'article 4 de l'arrêté `52005/2010`, et le décret `2015-758` cite également la chaîne `18633/2008`, `52005/2010` et `9874/2013`. Après analyse visuelle, nous identifions sur la carte annexée à l'arrêté `18633/2008` quatre zones de protection temporaire correspondant à Loky Manambato :
+L'arrêté `15862/2013` précise qu'il est pris en application de l'article 4 de l'arrêté `52005/2010`, ce qui inscrit Loky Manambato dans la chaîne de protection temporaire globale `18633/2008`, `52005/2010` et `9874/2013`, close par le décret de création définitive `2015-759` du `28 avril 2015`. Après analyse visuelle, nous identifions sur la carte annexée à l'arrêté `18633/2008` quatre zones de protection temporaire correspondant à Loky Manambato :
 
 [Extrait de la carte annexée au décret de protection globale temporaire 18633/2008](sources/map_temp_prot_2008_loky_manambato.png)
 
@@ -2312,7 +2312,7 @@ fat <- add_modif_fat(
   amendment_type = "temporary_protection",
   valid_from = "2008-10-17",
   valid_to = "2015-04-28",
-  notes = "Temporary protection retained from Arrêté 18633/2008, supported by the annex map, by the PGES 2010 map, and by later references in Arrêté 15862/2013 and Décret 2015-758. The 2005 SFUM arrêté is not treated here as a protected-area status."
+  notes = "Temporary protection retained from Arrêté 18633/2008, supported by the annex map, by the PGES 2010 map, and by later references in Arrêté 15862/2013 and Décret 2015-759. The 2005 SFUM arrêté is not treated here as a protected-area status."
 )
 
 # SAT: géométrie pré-2015 issue du bloc forestier, fusionnée en une seule entité
@@ -2321,7 +2321,7 @@ sat <- add_modif_sat(
   data = loky_sub,
   decisions = pa_decisions,
   wdpa_name_or_id = 555697908,
-  decision_filter = list(num_texte = "2015-758"),
+  decision_filter = list(num_texte = "2015-759"),
   source_dataset_id = "MEDD_subdivisions",
   amendment_type = "boundary_modification",
   valid_from = "2008-10-17",
@@ -3405,25 +3405,22 @@ permanent_designations <- pa_decisions |>
 #     qui l'attribue a Marolambo ; le texte integral confirme Manjakatompo
 # - Tampolo (354011): Decret 2015-789 absent de CNLEGIS
 # - Tsitongambarika (555697878): Decret 2015-720 absent de CNLEGIS
-# - Bemanevika (555697906) et COMATSA Nord (555697907): Decret 2015-782 du
-#     2015-04-28, present dans CNLEGIS mais rattache uniquement au "Complexe des
-#     Aires Protegees Ambohimirahavavy-Marivorahona" (555697871). Le texte
-#     integral cree le complexe, dont COMATSA Nord (RRN, categorie VI) et
-#     Bemanevika (PHP, categorie V) sont des composantes. Sans ce lien, leur
-#     protection temporaire de 2013 restait ouverte (cf. 09, validation).
-# - Complexe Lac Foret Ambondrobe (555697875) : decret de creation definitive
-#     non retrouve dans le corpus CNLEGIS (baseline : Designated 2015) ;
-#     numero a confirmer, volontairement non renseigne ici (voir liste
-#     d'exceptions documentee dans 09_consolidation_rules.qmd).
+# - Bemanevika (555697906), COMATSA Nord (555697907), COMATSA Sud (555697904)
+#     et Mahimborondro (555697905) : le decret 2015-782 (complexe CAPAM) est
+#     desormais duplique par composante dans 03_legal_docs.qmd ; la jointure
+#     derivee suffit, aucune entree supplementaire n'est requise ici.
+# - Complexe Lac Foret Ambondrobe (555697875) : resolu. L'erreur de
+#     metadonnee CNLEGIS sur le decret 2015-758 (objet reprenant le titre du
+#     decret 2015-759 de Loky Manambato) est corrigee dans 03_legal_docs.qmd,
+#     qui ajoute aussi le decret 2015-759 pour Loky Manambato ; la jointure
+#     derivee retablit le lien d'Ambondrobe vers son decret du 28 avril 2015.
 permanent_designations <- permanent_designations |>
   bind_rows(tibble::tribble(
     ~WDPAID   , ~perm_date            , ~perm_texte ,
        352244 , as.Date("2015-04-28") , "2015-790"  ,
     555697911 , as.Date("2015-04-21") , "2015-711"  ,
        354011 , as.Date("2015-04-28") , "2015-789"  ,
-    555697878 , as.Date("2015-04-21") , "2015-720"  ,
-    555697906 , as.Date("2015-04-28") , "2015-782"  ,
-    555697907 , as.Date("2015-04-28") , "2015-782"
+    555697878 , as.Date("2015-04-21") , "2015-720"
   ))
 
 # Supplement with temporary decrees absent from CNLEGIS but explicitly cited
@@ -3600,6 +3597,95 @@ fat <- add_modif_fat(
 ```
 
 Le traitement a permis de documenter l'historique de protection temporaire pour les aires protégées concernées. Chaque aire ayant reçu une protection temporaire dispose désormais d'une ou deux entrées FAT selon qu'elle a obtenu ou non une désignation permanente. Cet historique, absent de la WDPA actuelle, permet de reconstituer fidèlement l'évolution juridique de ces sites depuis leur mise en protection initiale.
+
+### COMATSA Sud, Mahimborondro et complexe CAPAM : statut permanent de 2015
+
+Le décret n°2015-782 du 28 avril 2015 crée le complexe CAPAM (« regroupement des Aires Protégées de différents statuts dénommé Complexe des Aires Protégées Ambohimirahavavy-Marivorahona »), composé de la Réserve de Ressources Naturelles du Corridor Marojejy-Anjanaharibe Sud-Tsaratana partie Nord (RRN de COMATSA-Nord, catégorie VI, 237 883 ha), du Paysage Harmonieux Protégé de COMATSA-Sud (catégorie V, 80 204 ha), de la Réserve Naturelle Intégrale de Tsaratanàna et de ses extensions (catégorie I), de la RRN de Mahimborondro (catégorie VI, 75 163 ha) et du Paysage Harmonieux Protégé de Bemanevika (catégorie V, 35 605 ha). Le corpus CNLEGIS ne rattachait ce décret qu'au complexe ; la correction apportée dans 03_legal_docs.qmd le duplique désormais pour chaque composante nouvelle, et les fiches protectedareas.mg de COMATSA Sud, COMATSA Nord et Bemanevika confirment le rattachement au même décret.
+
+Trois enregistrements WDPCA ne reflètent pas ce décret. COMATSA Sud (555697904) et Mahimborondro (555697905) ne portent aucun amendement : leur état unique hérite de la baseline avec une date dégradée au 1er janvier de l'année. Le complexe (555697871) porte des attributs fautifs (`DESIG = "National Park"`, `STATUS_YR = 0`). Nous documentons donc le passage au statut permanent par un amendement `status_change` explicite pour chacun, en omettant `STATUS_YR` (dérivé de `valid_from` par la consolidation). Le complexe regroupant des composantes de catégories I, V et VI, aucune catégorie UICN unique ne lui est attribuée. Enfin, la couverture éventuelle de ces aires par les arrêtés de protection temporaire globaux (18633/2008 et suivants) ne peut être vérifiée sur les textes numérisés, dont la liste annexe des sites est absente ; elle n'est pas documentée ici et reste à confirmer sur le texte original.
+
+```{r}
+#| label: permanent-status-capam-components
+
+# COMATSA Sud : PHP, catégorie V (décret 2015-782, article premier)
+fat <- add_modif_fat(
+  fat = fat,
+  decisions = pa_decisions,
+  wdpa_name_or_id = 555697904,
+  decision_filter = list(num_texte = "2015-782"),
+  attributes = list(
+    DESIG = "Paysage Harmonieux Protégé",
+    DESIG_ENG = "Protected Landscape",
+    DESIG_TYPE = "National",
+    IUCN_CAT = "V",
+    STATUS = "Designated"
+  ),
+  amendment_type = "status_change",
+  valid_from = "2015-04-28",
+  notes = "Décret n°2015-782 du 28 avril 2015 portant création du complexe CAPAM, dont le Paysage Harmonieux Protégé de COMATSA-Sud (catégorie V, 80 204 ha) est une composante (article premier). Remplace l'état de baseline hérité, daté seulement à l'année (2015-01-01). La couverture antérieure par les arrêtés de protection temporaire globaux reste à vérifier sur la liste annexe des arrêtés."
+)
+
+# Mahimborondro : RRN, catégorie VI (décret 2015-782, article premier)
+fat <- add_modif_fat(
+  fat = fat,
+  decisions = pa_decisions,
+  wdpa_name_or_id = 555697905,
+  decision_filter = list(num_texte = "2015-782"),
+  attributes = list(
+    DESIG = "Reserve de Ressources Naturelles",
+    DESIG_ENG = "Managed Resource Protected Area",
+    DESIG_TYPE = "National",
+    IUCN_CAT = "VI",
+    STATUS = "Designated"
+  ),
+  amendment_type = "status_change",
+  valid_from = "2015-04-28",
+  notes = "Décret n°2015-782 du 28 avril 2015 portant création du complexe CAPAM, dont la Réserve de Ressources Naturelles de Mahimborondro (catégorie VI, 75 163 ha) est une composante (article premier). Remplace l'état de baseline hérité, daté seulement à l'année (2015-01-01). La couverture antérieure par les arrêtés de protection temporaire globaux reste à vérifier sur la liste annexe des arrêtés."
+)
+
+# Complexe CAPAM (555697871) : regroupement sans catégorie UICN unique
+fat <- add_modif_fat(
+  fat = fat,
+  decisions = pa_decisions,
+  wdpa_name_or_id = 555697871,
+  decision_filter = list(num_texte = "2015-782"),
+  attributes = list(
+    DESIG = "Complexe des Aires Protégées",
+    DESIG_ENG = "Protected Area Complex",
+    DESIG_TYPE = "National",
+    IUCN_CAT = "Not Reported",
+    STATUS = "Designated"
+  ),
+  amendment_type = "status_change",
+  valid_from = "2015-04-28",
+  notes = "Décret n°2015-782 du 28 avril 2015 créant le regroupement dénommé Complexe des Aires Protégées Ambohimirahavavy-Marivorahona (article premier), composé de la RRN de COMATSA-Nord (catégorie VI), du PHP de COMATSA-Sud (catégorie V), de la RNI de Tsaratanàna et de ses extensions (catégorie I), de la RRN de Mahimborondro (catégorie VI) et du PHP de Bemanevika (catégorie V). Corrige les attributs fautifs de la baseline WDPCA (DESIG 'National Park', STATUS_YR 0) ; le regroupement ne reçoit pas de catégorie UICN unique, chaque composante portant la sienne."
+)
+```
+
+### Tsinjoarivo Ambalaomby : décret de création définitive de 2026 (à compléter)
+
+Le décret de création définitive de Tsinjoarivo Ambalaomby (555790168), Paysage Harmonieux Protégé équivalent de la catégorie V, a été déclaré le 15 juin 2026 (Rainforest Trust ; NIU Today). Ni SAPM_2024 ni la baseline WDPCA de novembre 2025 ne le reflètent (statut « Proposed, 2020 »). Le numéro exact du décret reste à récupérer sur CNLEGIS avant tout amendement : une fois le texte ajouté au corpus dans 03_legal_docs.qmd, passer le chunk ci-dessous en `eval: true` en remplaçant le filtre par le numéro confirmé.
+
+```{r}
+#| label: tsinjoarivo-permanent-status-todo
+#| eval: false
+fat <- add_modif_fat(
+  fat = fat,
+  decisions = pa_decisions,
+  wdpa_name_or_id = 555790168,
+  decision_filter = list(num_texte = "XXXX-XXXX"),
+  attributes = list(
+    DESIG = "Paysage Harmonieux Protégé",
+    DESIG_ENG = "Protected Landscape",
+    DESIG_TYPE = "National",
+    IUCN_CAT = "V",
+    STATUS = "Designated"
+  ),
+  amendment_type = "status_change",
+  valid_from = "2026-06-15",
+  notes = "Décret de création définitive de Tsinjoarivo Ambalaomby (Paysage Harmonieux Protégé, catégorie V), déclaré le 15 juin 2026. Numéro du décret à confirmer sur CNLEGIS avant exécution."
+)
+```
 
 ### Mandrozo et Complexe Tsimembo Manambolomaty : statut national permanent
 
@@ -4105,4 +4191,14 @@ if (nrow(exported) > 0) {
     count(amendment_type, kind, sort = TRUE) |>
     print()
 }
+```
+
+### Tests du registre au moment du rendu
+
+Le registre exporté est vérifié par des tests unitaires : structure des fichiers, convention de nommage, cohérence temporelle, présence du bloc d'attributs, et refermeture des protections temporaires restées ouvertes sur une baseline « Designated » (même liste d'exceptions documentées qu'au chapitre 09). Tout échec interrompt le rendu.
+
+```{r tests-amendments}
+# Render-time unit tests for the YAML registry (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("amendments")
 ```

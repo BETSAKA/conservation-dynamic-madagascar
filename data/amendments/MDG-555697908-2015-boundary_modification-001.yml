@@ -9,12 +9,12 @@ valid_to: '2015-04-28'
 legal_instrument:
   source: CNLEGIS
   type: décret
-  number: 2015-758
+  number: 2015-759
   date: ~
   id: ~
-  url: https://cnlegis.gov.mg/page_num_find_direct/?2015-758
+  url: https://cnlegis.gov.mg/page_num_find_direct/?2015-759
 temporal_description: Modification des limites du 2008-10-17 au 2015-04-28 selon décret
-  n. 2015-758.
+  n. 2015-759.
 notes: Pre-2015 boundary from the Loky Manambato forest block subdivision layer. The
   original shapefile contains four polygons; they are merged with st_union() into
   a single geometry before insertion in SAT. This geometry matches the temporary protection

@@ -531,8 +531,57 @@ conversion_table_verif <- conversion_table_verif %>%
     # not a separate PA, and must not generate a boundary amendment.
     WDPA_NAME = ifelse(original_pa == "nosivolo marolambo",
                        "Rivière Nosivolo", WDPA_NAME),
-    WDPAID    = ifelse(original_pa == "nosivolo marolambo", 555697874, WDPAID)
+    WDPAID    = ifelse(original_pa == "nosivolo marolambo", 555697874, WDPAID),
+    # "ankafobe" is the national PA 555790172 (WDPCA: Ankafobe, ~1.3 km2).
+    # The manual verification had mapped it to Angavo (555549450), a distinct
+    # PA: Ankafobe's texts (arrêté 23548/2018, décret 2021-919 and the blanket
+    # arrêtés) were attributed to Angavo, which re-opened a phantom temporary
+    # protection in 2018 for Angavo (permanent since décret 2015-808) and left
+    # Ankafobe without trajectory.
+    WDPA_NAME = ifelse(original_pa == "ankafobe", "Ankafobe", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "ankafobe", 555790172, WDPAID)
   )
+
+# Fail-fast validation: every verified (name, WDPAID) pair must be consistent
+# with the WDPCA baseline name of that WDPAID. This would have caught the
+# Ankafobe -> Angavo mislink. Names are compared after removing accents,
+# case and non-alphanumeric characters. WDPAIDs absent from this baseline
+# vintage cannot be checked and are only counted.
+norm_name <- function(x) {
+  x |>
+    iconv(to = "ASCII//TRANSLIT") |>
+    str_to_lower() |>
+    str_replace_all("[^a-z0-9]", "")
+}
+conv_baseline <- wdpa_mdg_2025 |>
+  st_drop_geometry() |>
+  transmute(WDPAID = as.numeric(WDPAID), baseline_name = NAME) |>
+  distinct()
+conv_name_check <- conversion_table_verif |>
+  filter(!is.na(WDPAID)) |>
+  distinct(original_pa, WDPA_NAME, WDPAID) |>
+  left_join(conv_baseline, by = "WDPAID")
+conv_name_mismatch <- conv_name_check |>
+  filter(
+    !is.na(baseline_name),
+    norm_name(WDPA_NAME) != norm_name(baseline_name)
+  )
+if (nrow(conv_name_mismatch) > 0) {
+  stop(
+    "Conversion table: WDPA_NAME inconsistent with the baseline name of its ",
+    "WDPAID:\n",
+    paste(
+      capture.output(print(as.data.frame(conv_name_mismatch))),
+      collapse = "\n"
+    )
+  )
+}
+cat(
+  "Conversion table name/WDPAID validation: OK (",
+  sum(!is.na(conv_name_check$baseline_name)), " pairs checked, ",
+  sum(is.na(conv_name_check$baseline_name)), " WDPAIDs absent from the baseline)\n",
+  sep = ""
+)
 
 # Merge with split_class_clean to integrate the verified closest matches
 decision_pa <- split_class_clean %>%

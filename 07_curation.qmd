@@ -3405,13 +3405,25 @@ permanent_designations <- pa_decisions |>
 #     qui l'attribue a Marolambo ; le texte integral confirme Manjakatompo
 # - Tampolo (354011): Decret 2015-789 absent de CNLEGIS
 # - Tsitongambarika (555697878): Decret 2015-720 absent de CNLEGIS
+# - Bemanevika (555697906) et COMATSA Nord (555697907): Decret 2015-782 du
+#     2015-04-28, present dans CNLEGIS mais rattache uniquement au "Complexe des
+#     Aires Protegees Ambohimirahavavy-Marivorahona" (555697871). Le texte
+#     integral cree le complexe, dont COMATSA Nord (RRN, categorie VI) et
+#     Bemanevika (PHP, categorie V) sont des composantes. Sans ce lien, leur
+#     protection temporaire de 2013 restait ouverte (cf. 09, validation).
+# - Complexe Lac Foret Ambondrobe (555697875) : decret de creation definitive
+#     non retrouve dans le corpus CNLEGIS (baseline : Designated 2015) ;
+#     numero a confirmer, volontairement non renseigne ici (voir liste
+#     d'exceptions documentee dans 09_consolidation_rules.qmd).
 permanent_designations <- permanent_designations |>
   bind_rows(tibble::tribble(
     ~WDPAID   , ~perm_date            , ~perm_texte ,
        352244 , as.Date("2015-04-28") , "2015-790"  ,
     555697911 , as.Date("2015-04-21") , "2015-711"  ,
        354011 , as.Date("2015-04-28") , "2015-789"  ,
-    555697878 , as.Date("2015-04-21") , "2015-720"
+    555697878 , as.Date("2015-04-21") , "2015-720"  ,
+    555697906 , as.Date("2015-04-28") , "2015-782"  ,
+    555697907 , as.Date("2015-04-28") , "2015-782"
   ))
 
 # Supplement with temporary decrees absent from CNLEGIS but explicitly cited
@@ -3564,6 +3576,27 @@ for (i in seq_len(nrow(temp_full))) {
 }
 cat("\nFAT entries created for", nrow(temp_full), "temporary protections\n")
 cat("Total FAT entries:", nrow(fat), "\n")
+```
+
+### Ankafobe : création définitive de 2021
+
+Ankafobe (555790172) est une aire protégée distincte d'Angavo (555549450). Ses textes (arrêté 23548/2018 de mise en protection temporaire, décret 2021-919 du 15 septembre 2021 portant création définitive) étaient rattachés à tort à Angavo dans la table de conversion (corrigé dans 03_legal_docs.qmd). La WDPCA indique `STATUS_YR = 2018`, qui correspond à la protection temporaire et non à la création définitive. Le décret 2021-919 ferme la protection temporaire ; le `STATUS_YR` est corrigé à 2021 à partir de cette date.
+
+```{r}
+#| label: ankafobe-permanent-status
+
+fat <- add_modif_fat(
+  fat = fat,
+  decisions = pa_decisions,
+  wdpa_name_or_id = 555790172,
+  decision_filter = list(num_texte = "2021-919"),
+  attributes = list(
+    STATUS_YR = 2021
+  ),
+  amendment_type = "correction",
+  valid_from = "2021-09-15",
+  notes = "Décret n°2021-919 du 15 septembre 2021 portant création définitive de l'aire protégée 'Ankafobe'. La WDPCA indique STATUS_YR=2018 (année de l'arrêté 23548/2018 de mise en protection temporaire) ; l'année de création définitive est 2021. Les textes d'Ankafobe étaient auparavant rattachés par erreur à Angavo (555549450)."
+)
 ```
 
 Le traitement a permis de documenter l'historique de protection temporaire pour les aires protégées concernées. Chaque aire ayant reçu une protection temporaire dispose désormais d'une ou deux entrées FAT selon qu'elle a obtenu ou non une désignation permanente. Cet historique, absent de la WDPA actuelle, permet de reconstituer fidèlement l'évolution juridique de ces sites depuis leur mise en protection initiale.
@@ -3869,6 +3902,12 @@ n_before <- nrow(fat)
 # 1. Chain overlapping temporary_protections: for each WDPAID with multiple
 #    temp protections, sort by valid_from and set each valid_to = next valid_from.
 #    The last entry keeps its original valid_to (permanent decree date or NA).
+#    Each chained end date is capped at the permanent decree date (the
+#    earliest non-missing valid_to of the group): a temporary protection must
+#    never outlive the permanent designation. Without the cap, a later
+#    temporary arrete (e.g. a mislinked or follow-up arrete) pushed the end of
+#    earlier protections beyond the decree and, through the inversion rule
+#    below, left the last protection open-ended.
 fat <- fat |>
   mutate(.row_id = row_number()) |>
   group_by(WDPAID, amendment_type) |>
@@ -3877,7 +3916,13 @@ fat <- fat |>
     valid_to = if (
       cur_group()$amendment_type == "temporary_protection" && n() > 1
     ) {
-      c(lead(valid_from)[-n()], valid_to[n()])
+      perm_to <- if (all(is.na(valid_to))) {
+        as.Date(NA)
+      } else {
+        min(valid_to, na.rm = TRUE)
+      }
+      chained <- c(lead(valid_from)[-n()], valid_to[n()])
+      if (is.na(perm_to)) chained else pmin(chained, perm_to, na.rm = TRUE)
     } else {
       valid_to
     }
@@ -3892,6 +3937,16 @@ fat <- fat |>
 n_inversions <- sum(
   !is.na(fat$valid_to) & !is.na(fat$valid_from) & fat$valid_to < fat$valid_from
 )
+# List the affected entries instead of silently opening them: an inversion is
+# legitimate for old PAs receiving a later boundary-extension protection, but
+# it also hides data errors (see the 09 chapter, open-ended temporary check).
+if (n_inversions > 0) {
+  cat("Temporal inversions reset to open-ended (valid_to < valid_from):\n")
+  fat |>
+    filter(!is.na(valid_to), !is.na(valid_from), valid_to < valid_from) |>
+    select(WDPAID, amendment_type, valid_from, valid_to) |>
+    print(n = Inf)
+}
 fat <- fat |>
   mutate(
     valid_to = if_else(

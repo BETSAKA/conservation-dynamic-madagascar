@@ -1,10 +1,11 @@
-amendment_id: MDG-555549450-2018-temporary_protection-001
+amendment_id: MDG-555790172-2018-temporary_protection-001
 iso3: MDG
-wdpaid: 555549450
-wdpa_name: Angavo
+wdpaid: 555790172
+wdpa_name: Ankafobe
 amendment_kind: attribute
 amendment_type: temporary_protection
 valid_from: '2018-09-24'
+valid_to: '2021-09-15'
 legal_instrument:
   source: manual
   type: arrêté
@@ -12,11 +13,11 @@ legal_instrument:
   date: '2018-09-24'
   id: ~
   url: ~
-temporal_description: Protection temporaire depuis le 2018-09-24 selon arrêté n. 23548/2018
-  du 2018-09-24.
+temporal_description: Protection temporaire du 2018-09-24 au 2021-09-15 selon arrêté
+  n. 23548/2018 du 2018-09-24.
 notes: Temporary protection via Arrêté 23548/2018 (2018-09-24). Legal designation
   with binding protections pending permanent status via décret. Permanent designation
-  obtained on 2015-05-05 via 2015-808.
+  obtained on 2021-09-15 via 2021-919.
 attributes:
   DESIG: Protection Temporaire
   DESIG_ENG: Temporary Protection

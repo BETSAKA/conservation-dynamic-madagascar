@@ -1,0 +1,22 @@
+amendment_id: MDG-555790172-NODATE-correction-001
+iso3: MDG
+wdpaid: 555790172
+wdpa_name: Ankafobe
+amendment_kind: attribute
+amendment_type: correction
+valid_from: '2021-09-15'
+legal_instrument:
+  source: CNLEGIS
+  type: décret
+  number: 2021-919
+  date: '2021-09-15'
+  id: '50735'
+  url: https://cnlegis.gov.mg/page_num_find_direct/?2021-919
+temporal_description: Correction de donnees depuis le 2021-09-15 selon décret n. 2021-919
+  du 2021-09-15.
+notes: Décret n°2021-919 du 15 septembre 2021 portant création définitive de l'aire
+  protégée 'Ankafobe'. La WDPCA indique STATUS_YR=2018 (année de l'arrêté 23548/2018
+  de mise en protection temporaire) ; l'année de création définitive est 2021. Les
+  textes d'Ankafobe étaient auparavant rattachés par erreur à Angavo (555549450).
+attributes:
+  STATUS_YR: '2021'

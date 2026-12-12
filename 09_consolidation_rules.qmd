@@ -930,6 +930,61 @@ cat(
 )
 ```
 
+## Validation du registre : protections temporaires non refermées
+
+Une protection temporaire sans date de fin masque pour toujours le statut de la baseline WDPCA (voir `generate_timeline()` : la baseline n'est utilisée que dans les intervalles sans amendement actif). Si la WDPCA indique qu'une aire protégée est désignée (`STATUS = "Designated"`) à une année postérieure au début de la protection temporaire, l'absence de date de fin trahit presque toujours un décret de création définitive non rattaché à l'aire (texte absent de CNLEGIS, texte rattaché à une autre aire, texte visant un complexe). Cette validation interrompt la production dans ce cas, sauf pour les exceptions documentées ci-dessous.
+
+```{r registry-open-temporary-validation}
+# Documented exceptions: permanent decree not yet located.
+# - 555697875 Complexe Lac Foret Ambondrobe: WDPCA "Designated 2015" (PHP,
+#   categorie V) ; decret de creation definitive a retrouver (numero a
+#   confirmer, les sources secondaires citent 2015-758 qui correspond dans
+#   CNLEGIS a Loky Manambato).
+pending_permanent_decree <- c(555697875)
+
+open_temp_check <- amendments$attribute |>
+  filter(amendment_type == "temporary_protection", is.na(valid_to)) |>
+  group_by(wdpaid) |>
+  summarise(temp_from = max(valid_from, na.rm = TRUE), .groups = "drop") |>
+  inner_join(
+    wdpa_mdg |>
+      st_drop_geometry() |>
+      transmute(
+        wdpaid = as.numeric(WDPAID),
+        WDPCA_NAME = NAME,
+        WDPCA_STATUS = STATUS,
+        WDPCA_STATUS_YR = suppressWarnings(as.numeric(STATUS_YR))
+      ),
+    by = "wdpaid"
+  ) |>
+  filter(
+    WDPCA_STATUS == "Designated",
+    !is.na(WDPCA_STATUS_YR),
+    WDPCA_STATUS_YR >= year(temp_from)
+  )
+
+open_temp_unexpected <- open_temp_check |>
+  filter(!wdpaid %in% pending_permanent_decree)
+
+if (nrow(open_temp_unexpected) > 0) {
+  stop(
+    "Open-ended temporary protection while the WDPCA baseline is Designated ",
+    "(permanent decree missing or mislinked):\n",
+    paste(
+      capture.output(print(as.data.frame(open_temp_unexpected))),
+      collapse = "\n"
+    )
+  )
+}
+
+cat(
+  "Open-ended temporary protection validation: OK (documented pending ",
+  "exceptions present: ",
+  paste(open_temp_check$wdpaid, collapse = ", "), ")\n",
+  sep = ""
+)
+```
+
 ## Génération du jeu de données complet
 
 Application à toutes les AP de Madagascar.
@@ -1034,15 +1089,17 @@ if (length(missing_baseline_ids) > 0L) {
 }
 
 # Fail-fast published-snapshot integrity checks for the deposited
-# November 2025 reconstruction. Values updated after the recovery of the
-# blanket temporary protection of Ranobe PK 32 (arrêté 18633/2008,
-# 2008-10-17 to 2008-12-02), which had been silently dropped from the
-# registry by an amendment_id collision at export (see 07_curation.qmd);
-# the recovered amendment adds one temporal state to an already
-# represented WDPAID.
+# November 2025 reconstruction. Values updated after:
+# - the recovery of the blanket temporary protection of Ranobe PK 32
+#   (arrêté 18633/2008, 2008-10-17 to 2008-12-02; +1 state);
+# - linking decree 2015-782 to Bemanevika (555697906) and COMATSA Nord
+#   (555697907) (+1 permanent state each, closing their 2013 temporary
+#   protection), and fixing the Ankafobe (555790172) / Angavo (555549450)
+#   mislink (+4 states for Ankafobe: 2008, 2010, 2013, 2018 before its
+#   2021 permanent state; net 0 for Angavo).
 snapshot_expected <- c(
-  rows = 438L,
-  state_ids = 368L,
+  rows = 444L,
+  state_ids = 374L,
   wdpaids = 168L,
   baseline_represented = 167L
 )
@@ -1112,11 +1169,15 @@ check_format_counts <- function(df, label) {
   n_rows <- nrow(df)
   n_states <- n_distinct(df$state_id)
   n_wdpaids <- n_distinct(as.character(df$WDPAID))
-  if (n_rows != 438L || n_states != 368L || n_wdpaids != 168L) {
+  exp_rows <- snapshot_expected[["rows"]]
+  exp_states <- snapshot_expected[["state_ids"]]
+  exp_wdpaids <- snapshot_expected[["wdpaids"]]
+  if (n_rows != exp_rows || n_states != exp_states || n_wdpaids != exp_wdpaids) {
     stop(
       "Export validation failed for ", label, ": ",
       n_rows, " rows, ", n_states, " distinct state_id, ",
-      n_wdpaids, " distinct WDPAID (expected 438 / 368 / 168)",
+      n_wdpaids, " distinct WDPAID (expected ",
+      exp_rows, " / ", exp_states, " / ", exp_wdpaids, ")",
       call. = FALSE
     )
   }

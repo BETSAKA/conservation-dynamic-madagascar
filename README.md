@@ -75,6 +75,19 @@ The repository is organized as a Quarto book with the following chapters:
 ### Prerequisites
 - R 4.0+ with packages: tidyverse, sf, arrow, wdpar, yaml, lubridate, tmap, gt
 - Quarto for rendering documentation
+- The R package [babelquarto](https://github.com/ropensci-review-tools/babelquarto) for the bilingual rendering
+
+### Rendering the documentation
+
+The documentation is a bilingual Quarto book (French main language, English translation). Because of the multilingual setup, it must be rendered with babelquarto, not with plain `quarto render`: plain rendering ignores the `babelquarto:` configuration in `_quarto.yml` and produces a French-only book without the language-switch buttons.
+
+From the repository root, run:
+
+```r
+babelquarto::render_book()
+```
+
+This regenerates `docs/` with the French book at the root and the English version under `docs/en/`, with language-switch buttons in the sidebar. Do not run `quarto render` on this project: it would overwrite the multilingual output with a French-only version.
 
 ### Reproducing the consolidated dataset
 The released temporal dataset can be reconstructed from the November 2025 Madagascar WDPA baseline and the version-controlled amendment registry without repeating the complete source-curation process.
@@ -224,6 +237,19 @@ Le dépôt est organisé comme un livre Quarto avec les chapitres suivants :
 ### Prérequis
 - R 4.0+ avec les packages : tidyverse, sf, arrow, wdpar, yaml, lubridate, tmap, gt
 - Quarto pour générer la documentation
+- Le package R [babelquarto](https://github.com/ropensci-review-tools/babelquarto) pour la génération bilingue
+
+### Générer la documentation
+
+La documentation est un livre Quarto bilingue (français en langue principale, traduction anglaise). En raison de cette configuration multilingue, la génération doit passer par babelquarto et non par un simple `quarto render` : la commande standard ignore la configuration `babelquarto:` de `_quarto.yml` et produit un livre uniquement en français, sans les boutons de changement de langue.
+
+Depuis la racine du dépôt, exécuter :
+
+```r
+babelquarto::render_book()
+```
+
+Cette commande régénère `docs/` avec le livre français à la racine et la version anglaise dans `docs/en/`, avec les boutons de changement de langue dans la barre latérale. Ne pas exécuter `quarto render` sur ce projet : cela écraserait la sortie multilingue par une version uniquement en français.
 
 ### Reproduire le jeu de données
 

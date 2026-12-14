@@ -1,0 +1,772 @@
+---
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+# Building a regulatory database from CNLEGIS
+
+## Objet
+
+Le processus de création, modification ou disparition des aires protégées passe par des lois, décrets et arrêtés officiels. Ces éléments réglementaires sont dispersés dans divers textes juridiques, que nous allons ici collecter et consolider à partir de la base du Centre National d'Information et de Documentation Legislative et Juridique (CNLEGIS). Cette instance centralise les textes réglementaires à Madagascar et propose un moteur de recherche permettant de trouver les documents pertinents en fonction de recherches full-text. Cette section détaille la méthodologie employée pour collecter, traiter et structurer ces informations.
+
+## Extraction des textes pertinents
+
+La base CNLEGIS ne propose pas d'API, donc l'extraction a dû être réalisée manuellement, à partir de requête contenant les expressions reconnues pour désigner les aires protégées. Loi N° 90-033 du 21 décembre 1990 portant Charte de l'Environnement Malgache n'établissait pas de typologies pour les aires protégées et se référait simplement aux "parcs et réserves". Dans la [Loi n° 2001-005 portant code de gestion des aires protégées](https://assemblee-nationale.mg/wp-content/uploads/2020/11/Loi-n%C2%B0-2001-005-Portant-CODE-DE-GESTION-DES-AIRES-PROTEGEES.pdf) établissait trois catégories : Réserve naturelle intégrale, Parc national, et Réserve spéciale. La [Loi n°2008-025 portant refonte du Code de Gestion des Aires Protégées](https://assemblee-nationale.mg/wp-content/uploads/2020/11/Loi-n%C2%B0-2008-025-portant-refonte-du-Code-de-Gestion-des-Aires-Prot%C3%A9g%C3%A9es-Promulgation.pdf) étend cette liste à 7 catégories : La Réserve Naturelle Intégrale (RNI), le Parc National (PN), la Réserve Spéciale (RS), le Parc Naturel (PNAT), le Monument Naturel (MONAT), le Paysage Harmonieux Protégé (PHP), et la Réserve de Ressources Naturelles (RRN). La [Loi n°2015-005 portant refonte du Code de Gestion des Aires Protégées](https://edbm.mg/wp-content/uploads/2017/12/Loi-n-2015-005_COAP.pdf) reprend cette même liste.
+
+Sur cette base, on a entré les requêtes suivantes, qui ont donné le nombre de résultats indiqués ensuite :
+
+-   aire protégée : 131
+-   monument naturel : 0
+-   parc national : 29
+-   parc naturel : 1
+-   paysage harmonieux : 1
+-   réserve naturelle : 12
+-   réserves naturelles : 
+-   réserve spéciale : 21
+-   réserve de ressource : 0
+-   protection temporaire globale : 3
+-   réserves de faunes : 1 
+-   réserve de faune : 3
+
+Les résultats de chaque requête sont regroupées par pages contenant entre 1 et 2 réponses. Nous avons extrait les 25 pages web contenant les résultats ont été enregistrées localement. Le code ci-dessous extrait les informations pertinentes qu'elles contiennent, les nettoient et les restitue sous forme tabulaire.
+
+```{r}
+library(rvest)
+library(tidyverse)
+library(sf)
+library(wdpar)
+
+# Specify the source repository
+data_dir <- "sources/"
+# Directory containing the HTML files
+input_dir <- paste0(data_dir, "Décrets/CNLEGIS_complet")
+
+
+# Columns to select
+keep_columns <- c(
+  "DATE(S)",
+  "DATE TEXTES",
+  "TEXTE(S)",
+  "TYPE",
+  "NUM TEXTE",
+  "NUM",
+  "OBJET",
+  "OBJET MG",
+  "NUM JO",
+  "DATE JO",
+  "DATE JO FR",
+  "PAGE JO",
+  "ETAT",
+  "NOTE(S)",
+  "NOTES MG",
+  "DOC PDF FR",
+  "DOC PDF MG",
+  "MINISTERE(S)",
+  "id",
+  "HTML FR",
+  "HTML MG"
+)
+keep_types <- c(
+  "Constitution",
+  "Loi constitutionnelle",
+  "Loi organique",
+  "Loi",
+  "Ordonnance",
+  "Décret",
+  "Arrêté",
+  "Circulaire",
+  "Décision",
+  "Instruction",
+  "Note",
+  "Délibération",
+  "Arrêt",
+  "Avis",
+  "Palmarès",
+  "Procès verbal",
+  "Exposé des motifs de la loi",
+  "Jugement",
+  "Déclaration"
+)
+
+# Function to clean column names
+clean_column_names <- function(names) {
+  names %>%
+    str_replace_all("\\(|\\)", "") %>% # Remove parentheses
+    str_replace_all(" ", "_") %>% # Replace spaces with underscores
+    str_to_lower() # Convert to lowercase
+}
+
+
+# Function to extract the desired table from a single HTML file
+extract_table <- function(file_path) {
+  # Read the HTML file
+  html <- read_html(file_path)
+
+  # Extract the table
+  table <- html %>%
+    html_node("table#Lst_docs") %>%
+    html_table(fill = TRUE)
+
+  # Select the relevant columns
+  selected_columns <- table %>%
+    select(all_of(keep_columns)) %>%
+    filter(TYPE %in% keep_types)
+
+  colnames(selected_columns) <- clean_column_names(colnames(selected_columns))
+
+  # Ensure all columns are converted to text
+  selected_columns <- selected_columns %>%
+    mutate(across(everything(), as.character))
+
+  return(selected_columns)
+}
+
+# Get a list of all HTML files in the directory
+# Directory containing the HTML files
+input_dir_complet <- paste0(data_dir, "Décrets/CNLEGIS_complet")
+input_dir_add <- paste0(data_dir, "Décrets/CNLEGIS_add")
+
+# Get a list of all HTML files from both directories
+html_files <- c(
+  list.files(input_dir_complet, pattern = "\\.html?$", full.names = TRUE),
+  list.files(input_dir_add, pattern = "\\.htm$", full.names = TRUE)
+)
+
+# Apply the extraction function to all files
+all_results <- map_dfr(html_files, extract_table) |>
+  mutate(
+    # Clean invalid date values before parsing
+    date_jo = if_else(str_detect(date_jo, "undefined"), NA_character_, date_jo),
+    # Parse dates
+    date_txt = dmy(date_textes),
+    date_jo = dmy(date_jo),
+    # Correct a CNLEGIS metadata error: Décret 2015-713 (Massif d'Itremo)
+    # is incorrectly exposed with the date 21 Avril 1951 in the scraped table.
+    # The decree number, JO metadata, and linked application text confirm
+    # the correct decree date is 21 Avril 2015.
+    date_txt = if_else(
+      num_texte == "2015-713" & date_txt == as.Date("1951-04-21"),
+      as.Date("2015-04-21"),
+      date_txt
+    ),
+    # Correct a CNLEGIS metadata error: Décret 2015-808 (batch creation of
+    # ten PAs including Torotorofotsy) is incorrectly exposed with the date
+    # 05 Mai 2017. The decree number and SAPM_2017 (DAT_ST_DEF = 2015-05-05)
+    # confirm the actual signature date is 05 Mai 2015 ; the 2017-11-27 date
+    # is the JO publication and is correctly parsed in date_jo.
+    date_txt = if_else(
+      num_texte == "2015-808" & date_txt == as.Date("2017-05-05"),
+      as.Date("2015-05-05"),
+      date_txt
+    ),
+    # Use date_txt as fallback if date_jo is missing
+    date_jo = coalesce(date_jo, date_txt)
+  ) |>
+  relocate(date_txt, date_jo, .before = everything())
+
+all_results |>
+  select(
+    -html_fr,
+    -html_mg,
+    -objet_mg,
+    -textes,
+    -num,
+    -doc_pdf_fr,
+    -doc_pdf_mg
+  ) |>
+  DT::datatable(height = 10)
+```
+
+## Classification par type de réglement
+
+Les décisions identifiées ont des effets variés : certaines créent de nouvelles aires protégées, d’autres modifient leurs limites, tandis que d’autres prorogent leur statut. Nous appliquons des règles de typologie permettant d'assigner une catégorie à chaque texte.
+
+```{r}
+# Add typology columns
+class_results <- all_results %>%
+  mutate(
+    creation_definitive = str_detect(
+      textes,
+      regex(
+        "(?<!en )(cr\u00e9ation|cr\u00e9tion de l'aire prot\u00e9g\u00e9e)|instituant(?!.*autour)|classant",
+        ignore_case = TRUE
+      )
+    ),
+    modifiant = str_detect(
+      textes,
+      regex("(modifi)|(changem)|Précis", ignore_case = TRUE)
+    ),
+    prorogation = str_detect(textes, regex("prorog", ignore_case = TRUE)),
+    delegation_gestion = str_detect(
+      textes,
+      regex("délégation de gestion", ignore_case = TRUE)
+    ),
+    mise_protection_temporaire = str_detect(
+      textes,
+      regex("protection temporaire", ignore_case = TRUE)
+    ),
+    nomination = str_detect(textes, regex("nomination", ignore_case = TRUE))
+  ) %>%
+  mutate(
+    total_true = rowSums(
+      select(., creation_definitive:nomination),
+      na.rm = TRUE
+    ),
+    concatenated_true = pmap_chr(
+      select(., creation_definitive:nomination),
+      ~ paste(names(which(c(...))), collapse = ", ")
+    ),
+    .before = everything()
+  ) %>%
+  filter(!(total_true == 0)) %>%
+  filter(!(total_true == 1 & nomination)) %>% # On enlève le copil Sydney
+  filter(!(str_detect(textes, "fonctionnement du Comité de Pilotage"))) %>%
+  filter(!(str_detect(textes, "fonctionnement de la Commission"))) %>%
+  filter(!(str_detect(textes, "organisation du Comité")))
+```
+
+Deux exceptions méritent d'être relevées :
+
+-   Un cas important est l'[Arrêté Interministériel n° 18633/2008/MEFT/MEM du 17 octobre 2008 portant mise en protection temporaire globale des sites visés par l’Arrêté interministériel n° 17914 du 18 octobre 2006 et levant la suspension de l’octroi des permis miniers et forestiers pour certains sites.](https://faolex.fao.org/docs/pdf/Mad173201.pdf) Cette décision s'applique à 97 nouvelles aires protégées en cours de création et 29 sites prioritaires pour la biodiversité et la gestion forestière.\
+-   Ce dernier a été amendé par l'[Arrêté interministériel n° 52005/2010 du 20 décembre 2010 modifiant l'arrêté interministériel Mine-Forêts n°18633 du 17 octobre 2008 portant mise en protection temporaire globale des sites visés par l’arrêté n°17914 du 18 octobre 2006 et levant la suspension de l’octroi des permis miniers et forestiers pour certains sites.](https://faolex.fao.org/docs/pdf/mad142467.pdf) Cette décision s'applique à 95 aires protégées (24 ayant déjà un statut de protection temporaire).
+
+Ces deux textes concernent une liste très étendue de sites potentiels, qui ne sont pas nommément listés dans le texte. On a juste une carte (peu précise) et une somme de zones concernées (en nombre et en surface). Nous devons donc croiser ces informations avec la base SAPM pour retrouver les sites affectés.
+
+## Appariement des noms d'aires protégées entre CNLEGIS et SAPM
+
+Les noms extraits des textes officiels peuvent varier par rapport aux noms standardisés dans les bases spatiales (SAPM, WDPA), en raison de différences d’orthographe, de formulation, ou de précision géographique. Un nettoyage et une extraction robuste sont donc nécessaires avant tout appariement.
+
+```{r}
+class_results <- class_results %>%
+  mutate(
+    pa = str_extract(
+      textes,
+      regex("[\"«](.*?)[\"»,]|nommée\\s*(.*?)[»,]", ignore_case = TRUE)
+    ),
+    pa = ifelse(
+      is.na(pa),
+      str_extract(
+        textes,
+        regex("nommée\\s*(.*?)[\"]", ignore_case = TRUE)
+      ),
+      pa
+    ),
+    pa = ifelse(
+      str_detect(textes, "respectivement"),
+      str_extract(
+        textes,
+        regex("respectivement\\s+(.*?)(?=\\.|N°|ETAT)", ignore_case = TRUE)
+      ),
+      pa
+    ),
+    # Add pattern for "station forestière d'" or "réserve de faune"
+    pa = ifelse(
+      is.na(pa) & str_detect(textes, "station forestière d'"),
+      str_extract(
+        textes,
+        regex("(?<=station forestière d')[^,]+", ignore_case = TRUE)
+      ),
+      pa
+    ),
+    pa = str_replace(pa, "\"Complexe des Aires", "Complexe des Aires"),
+    pa = str_remove(pa, "^nommée\\s*"), # Supprime "nommée"
+    pa = str_remove(pa, "^respectivement\\s*"), # Supprime "nommée"
+    pa = str_remove(pa, "(?<=\")[^\"«]*$"), # Supprime tout après le 2e guillemet
+    pa = str_remove_all(pa, "[\"«»]"), # Supprime les quotes
+    pa = str_trim(pa), # Supprime les espaces en trop
+    pa = str_remove(pa, ",$"),
+    pa = str_remove(pa, "^'"),
+    .before = textes
+  )
+
+# Cleans PA name columns only (e.g. NOM, SHORT_NAME, etc.)
+# You must specify which columns to clean
+clean_pa_names_cols <- function(df, name_cols) {
+  df %>%
+    mutate(across(
+      all_of(name_cols),
+      ~ .x %>%
+        str_replace_all("[\r\n\t]", " ") %>% # replace line breaks, carriage returns, tabs with space
+        str_squish() %>% # collapse multiple spaces into one
+        str_trim() # remove leading/trailing whitespace
+    ))
+}
+# Clean extracted PA names (remove \r, \n, tabs, trim spaces)
+class_results <- clean_pa_names_cols(class_results, name_cols = "pa")
+
+pn_rs <- c(
+  "Andohahela",
+  "Nosy Mangabe",
+  "Montagne d'Ambre",
+  "Ankarafantsika",
+  "Analamazaotra",
+  "Kirindy Mite",
+  "Tsimanampesotse",
+  "Mikea",
+  "Nosy Hara",
+  "Nosy Tanikely",
+  "Lokobe",
+  "Ankarafantsika",
+  "Tsimanampetsotsa",
+  "Namokora",
+  "Mantadia",
+  "Marojejy",
+  "Kirindy Mite",
+  "Befotaka Midongy",
+  "Zombitse-Vohibasia",
+  "Baie de Baly",
+  "Tsingy-de-Bemaraha",
+  "Masoala",
+  "Mantadia",
+  "Isalo",
+  "montagne d'Ambre",
+  "Lokobe",
+  "Ankarafantsika",
+  "Tsimanampetsotsa",
+  "Namokora",
+  "Marojejy",
+  "Tsingy-de-Bemaraha",
+  "Andringitra",
+  "Ankarafantsika",
+  "Ankarafantsika",
+  "Nosy Mangabe",
+  "Montagne d'Ambre",
+  "Manongarivo",
+  "Ambatovaky",
+  "Beza-Mahafaly",
+  "Cap Sainte Marie",
+  "Anjanaharibe-Sud",
+  "forêt d'Ambohitantely",
+  "Manombo",
+  "île de Mangabe",
+  "Ambatovavy",
+  "pic d'Ivohibe",
+  "Mangerivola",
+  "Manombo",
+  "cap Sainte-Marie",
+  "forêt d'Ambre",
+  "forêt Tampoketsa d'Analamaitso",
+  "Andranomena",
+  "Anjanaharibe-Sud",
+  "Ambohijanahary",
+  "Pointe à Larrée"
+) |>
+  unique() |>
+  sort()
+
+class_results <- class_results %>%
+  mutate(
+    textes = str_replace_all(textes, "[\r\n]", " "),
+    textes = str_replace_all(textes, "/", " "),
+    textes = str_squish(textes),
+    pa = ifelse(
+      is.na(pa),
+      map_chr(
+        textes,
+        ~ first(pn_rs[str_detect(.x, pn_rs)], default = NA_character_)
+      ),
+      pa
+    ), # for some unkown reason, "Pointe à Larrée is not recognized
+    pa = ifelse(num_texte == "2015-773", "Pointe à Larrée", pa), # Explicit assignment
+    pa = ifelse(num_texte == "98-376", "Andrigitra", pa) # Explicit assignment
+  )
+
+class_results <- class_results %>%
+  mutate(
+    # Decrees 18633/2008, 52005/2010, 9874/2013 are blanket arretes for
+    # temporary protection of new SAPM sites. Their annexes list PA names
+    # only as PDF maps, not digitized in text. We use the SAPM 2010 shapefile
+    # (YEAR_IMPLE == "X") as a proxy for the list of concerned PAs.
+    # NB: this list includes a few names (e.g. "Soatanimbary", "Beteny",
+    # "Ampanihy") that are distinct SAPM sites but get spuriously matched
+    # to pre-existing legacy PAs through the conversion table. These are
+    # filtered out downstream (see post-processing after decision_pa).
+    pa = ifelse(
+      num_texte == "18633/2008" |
+        num_texte == "52005/2010" |
+        num_texte == "9874/2013",
+      read_rds("data/no_id/sapm_2010.rds") |>
+        filter(YEAR_IMPLE == "X") |>
+        pluck("NOM") |>
+        paste(collapse = ", "),
+      pa
+    )
+  )
+```
+
+Une fois les noms des aires protégées concernées extraites de chaque texte, on les compare aux noms de la base SAPM. On le fait tout d'abord automatiquement avec un algorithme d'appariement approximatif ("fuzzy matching"), qui tient compte des variations d'orthographe ou des dénominations multiple, afin d'identifier les correspondances les plus probables. Nous utilisons la distance de Levenshtein proportionnelle à la longueur des chaînes afin de minimiser les erreurs d’appariement sur des noms courts.
+
+```{r}
+library(stringdist)
+library(fuzzyjoin)
+
+
+wdpa_mdg_2025 <- wdpa_read("sources/WDPA_WDOECM_mar2025_Public_MDG.zip")
+
+# Harmonization for comparison (without modifying original data)
+wdpa_clean <- wdpa_mdg_2025 %>%
+  mutate(cleaned_NAME = str_trim(str_to_lower(NAME)))
+
+class_clean <- class_results %>%
+  mutate(cleaned_pa = str_trim(str_to_lower(pa)))
+
+# Split cells containing multiple names (both ", " and " et " as separators)
+split_class_clean <- class_clean %>%
+  mutate(cleaned_pa_split = str_split(cleaned_pa, ",\\s*|\\s+et\\s+")) %>% # Split on commas or " et "
+  unnest(cleaned_pa_split) %>%
+  rename(single_cleaned_pa = cleaned_pa_split) # Rename for clarity
+
+# Function to compute proportional string distance
+match_pa_to_wdpa <- function(pa_name, wdpa_names) {
+  # Calculate proportional distances
+  distances <- stringdist(
+    a = pa_name,
+    b = wdpa_names,
+    method = "lv" # Levenshtein distance
+  ) /
+    pmax(nchar(pa_name), nchar(wdpa_names))
+
+  # Find the best match
+  best_match_idx <- which.min(distances)
+  list(
+    closest_match = wdpa_names[best_match_idx],
+    match_distance = distances[best_match_idx]
+  )
+}
+
+# Find closest matches for each split name
+conversion_table <- split_class_clean %>%
+  filter(!is.na(single_cleaned_pa), single_cleaned_pa != "") %>% # Remove NA/empty values
+  rowwise() %>%
+  mutate(
+    distances = list(
+      stringdist(single_cleaned_pa, wdpa_clean$cleaned_NAME, method = "lv") /
+        pmax(nchar(single_cleaned_pa), nchar(wdpa_clean$cleaned_NAME))
+    ),
+    best_idx = ifelse(length(distances) > 0, which.min(distances), NA_integer_),
+    closest_match = ifelse(
+      !is.na(best_idx),
+      wdpa_clean$NAME[best_idx],
+      NA_character_
+    ),
+    match_distance = ifelse(!is.na(best_idx), min(distances), NA_real_)
+  ) %>%
+  ungroup() %>%
+  select(original_pa = single_cleaned_pa, closest_match, match_distance) %>%
+  distinct(original_pa, .keep_all = TRUE)
+
+writexl::write_xlsx(conversion_table, "conversion_table.xlsx")
+```
+
+On a à ce stade effectué une modification manuelle, correspondant à la réserve naturelle intégrale n°5 devenue parc national n°14 en 1998 est dénomée "Antsiranana" dans la base, mais il s'agit d'Andrigitra, cf. site 47 dans @goodman2018.
+
+Cette base est envoyée vers excel et on effectue une vérification manuelle pour avoir une liste complète des rapprochements. A l'issue de ce travail, on dispose d'une liste des noms des AP tels qu'on les trouve dans les textes officiels, avec une table de correspondance indiquant le nom équivalent avec lequel elles sont enregistrées dans la base SAPM 2017. 
+
+## Intégration des correspondances validées et finalisation de la base
+
+Après validation des correspondances, nous consolidons la base en associant chaque décision réglementaire à l’aire protégée correspondante. Cela nous permet d’établir une base réglementaire normalisée, directement exploitable pour des analyses historiques ou spatiales. 
+
+```{r}
+library(readxl)
+
+# Load the verified conversion table
+conversion_table_verif <- read_xlsx("data/conversion_table_verif.xlsx") %>%
+  select(original_pa, WDPA_NAME, WDPAID) %>%
+  unique() %>%
+  clean_pa_names_cols(name_cols = c("original_pa", "WDPA_NAME"))
+
+# Fix spurious conversion table mappings: several SAPM site names were
+# fuzzy-matched to unrelated legacy PAs. We correct them here so that the
+# blanket temporary-protection decrees are not attributed to legacy PAs.
+conversion_table_verif <- conversion_table_verif %>%
+  mutate(
+    # "soatanimbary" is a distinct SAPM site, not Zombitse Vohibasia (20273).
+    WDPA_NAME = ifelse(original_pa == "soatanimbary", NA_character_, WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "soatanimbary", NA_real_,      WDPAID),
+    # Normalize the non-hyphenated legal-text variant to the WDPA entry.
+    WDPA_NAME = ifelse(original_pa == "zombitse vohibasia",
+                       "Zombitse Vohibasia", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "zombitse vohibasia", 20273, WDPAID),
+    # "mangabe" is SAPM Mangabe-Ranomena-Sahasarotra, not the legacy RS Nosy Mangabe (5039).
+    WDPA_NAME = ifelse(original_pa == "mangabe",
+                       "Mangabe-Ranomena-Sahasarotra", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "mangabe", 555697885, WDPAID),
+    # "extension ala maiky ampamalora" is a distinct SAPM extension, not Andohahela (2303).
+    WDPA_NAME = ifelse(original_pa == "extension ala maiky ampamalora",
+                       NA_character_, WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "extension ala maiky ampamalora",
+                       NA_real_,      WDPAID),
+    # "lokobe extension" is a distinct SAPM extension, not the legacy Lokobe RNI/PN (2311).
+    WDPA_NAME = ifelse(original_pa == "lokobe extension", NA_character_, WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "lokobe extension", NA_real_,      WDPAID),
+    # "iles barren" is the national Nouvelle Aire Protégée (Arrêté
+    # interministériel n°30.441/2014 portant mise en protection temporaire).
+    # The Ramsar entity 555624855 must not receive Malagasy domestic
+    # amendments; the national WDPCA record is 555790281 (DESIG_TYPE National,
+    # STATUS Proposed, 2014, IUCN_CAT Not Reported).
+    WDPA_NAME = ifelse(original_pa == "iles barren", "Iles Barren", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "iles barren", 555790281, WDPAID),
+    # "antetezana" is a distinct national NAP (~509 ha, around 49.47E/-17.84S)
+    # with no WDPCA record; the fuzzy match to the small Ramsar site Parc de
+    # Tsarasaotra (902692, Antananarivo) is spurious.
+    WDPA_NAME = ifelse(original_pa == "antetezana", NA_character_, WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "antetezana", NA_real_,      WDPAID),
+    # "complexe andreba" comes from Arrêté n°382/2007-MINENVEF, whose objet
+    # names the "Complexe Andreba" (District de Mananara-Nord), a distinct
+    # aire protégée en création. The manual verification had mapped it to
+    # Complexe Anjozorobe Angavo (352242), an erroneous match that made
+    # Chapter 7 generate a spurious temporary protection for Anjozorobe
+    # Angavo (the same-day Arrêté 380/2007 prorogues 20023/2005 for
+    # Anjozorobe-Angavo, and is the correct instrument for that site).
+    # The Andreba SAPM site (implemented 2006) is not curated here; the
+    # decision is left unlinked pending dedicated verification.
+    WDPA_NAME = ifelse(original_pa == "complexe andreba", NA_character_, WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "complexe andreba", NA_real_,      WDPAID),
+    # "nosivolo marolambo" is the SAPM site later designated "Rivière
+    # Nosivolo" (permanent PHP 555697874, décret 2015-757) ; the association
+    # with the distinct PA Marolambo (555697917) is spurious. Audit
+    # conclusion CONFIRMED_SAME_NATIONAL_IDENTITY: the perimeter change
+    # relative to the old (Ramsar 555542728) polygon is a boundary revision,
+    # not a separate PA, and must not generate a boundary amendment.
+    WDPA_NAME = ifelse(original_pa == "nosivolo marolambo",
+                       "Rivière Nosivolo", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "nosivolo marolambo", 555697874, WDPAID),
+    # "ankafobe" is the national PA 555790172 (WDPCA: Ankafobe, ~1.3 km2).
+    # The manual verification had mapped it to Angavo (555549450), a distinct
+    # PA: Ankafobe's texts (arrêté 23548/2018, décret 2021-919 and the blanket
+    # arrêtés) were attributed to Angavo, which re-opened a phantom temporary
+    # protection in 2018 for Angavo (permanent since décret 2015-808) and left
+    # Ankafobe without trajectory.
+    WDPA_NAME = ifelse(original_pa == "ankafobe", "Ankafobe", WDPA_NAME),
+    WDPAID    = ifelse(original_pa == "ankafobe", 555790172, WDPAID)
+  )
+
+# Fail-fast validation: every verified (name, WDPAID) pair must be consistent
+# with the WDPCA baseline name of that WDPAID. This would have caught the
+# Ankafobe -> Angavo mislink. Names are compared after removing accents,
+# case and non-alphanumeric characters. WDPAIDs absent from this baseline
+# vintage cannot be checked and are only counted.
+norm_name <- function(x) {
+  x |>
+    iconv(to = "ASCII//TRANSLIT") |>
+    str_to_lower() |>
+    str_replace_all("[^a-z0-9]", "")
+}
+conv_baseline <- wdpa_mdg_2025 |>
+  st_drop_geometry() |>
+  transmute(WDPAID = as.numeric(WDPAID), baseline_name = NAME) |>
+  distinct()
+conv_name_check <- conversion_table_verif |>
+  filter(!is.na(WDPAID)) |>
+  distinct(original_pa, WDPA_NAME, WDPAID) |>
+  left_join(conv_baseline, by = "WDPAID")
+conv_name_mismatch <- conv_name_check |>
+  filter(
+    !is.na(baseline_name),
+    norm_name(WDPA_NAME) != norm_name(baseline_name)
+  )
+if (nrow(conv_name_mismatch) > 0) {
+  stop(
+    "Conversion table: WDPA_NAME inconsistent with the baseline name of its ",
+    "WDPAID:\n",
+    paste(
+      capture.output(print(as.data.frame(conv_name_mismatch))),
+      collapse = "\n"
+    )
+  )
+}
+cat(
+  "Conversion table name/WDPAID validation: OK (",
+  sum(!is.na(conv_name_check$baseline_name)), " pairs checked, ",
+  sum(is.na(conv_name_check$baseline_name)), " WDPAIDs absent from the baseline)\n",
+  sep = ""
+)
+
+# Merge with split_class_clean to integrate the verified closest matches
+decision_pa <- split_class_clean %>%
+  left_join(
+    conversion_table_verif,
+    by = c("single_cleaned_pa" = "original_pa")
+  ) %>%
+  # Use WDPAID (not pa) so multi-PA decrees keep one row per PA
+  distinct(WDPAID, num_texte, .keep_all = TRUE) %>%
+  select(
+    date_texte = date_txt,
+    ap_nom_texte = pa,
+    WDPA_NAME,
+    WDPAID,
+    texte = textes,
+    type_texte = type,
+    num_texte,
+    num_texte_variante = num,
+    id_texte = id,
+    objet_texte = objet,
+    type_decision = concatenated_true,
+    date_jo,
+    page_jo,
+    etat_texte = etat,
+    notes_texte = notes,
+    ministeres,
+    html_fr,
+    html_mg,
+    doc_pdf_fr,
+    doc_pdf_mg
+  )
+
+# Filter out pre-existing PAs spuriously matched to the blanket temp-protection
+# decrees (18633/2008, 52005/2010, 9874/2013). These decrees only concern
+# *new* SAPM sites, not legacy parks/reserves that were already designated
+# before the SAPM process began (decree 17914/2006).
+blanket_decrees <- c("18633/2008", "52005/2010", "9874/2013")
+# Exception: Torotorofotsy (902404). Its only WDPCA record is the Ramsar
+# entity (DESIG_TYPE International, STATUS_YR 2005) and no separate national
+# WDPAID exists, but the site is explicitly on the SAPM temporary-protection
+# lists of the three blanket decrees ; its STATUS_YR = 2005 made it look like
+# a pre-existing national PA and wrongly triggered this exclusion.
+pre_existing_exemption <- c(902404)
+pre_existing_wdpaids <- wdpa_mdg_2025 %>%
+  as_tibble() %>%
+  filter(STATUS_YR > 0, STATUS_YR < 2006) %>%
+  pull(WDPAID) %>%
+  unique() %>%
+  setdiff(pre_existing_exemption)
+
+decision_pa <- decision_pa %>%
+  filter(
+    !(num_texte %in% blanket_decrees & WDPAID %in% pre_existing_wdpaids)
+  )
+
+# Corrections de défauts de métadonnées CNLEGIS. Convention déjà retenue pour
+# Manjakatompo (2015-711, attribué par erreur à Marolambo) : le texte intégral
+# prime sur l'objet.
+
+# 1. Décret 2015-758 du 28 avril 2015. L'objet CNLEGIS reprend par erreur le
+#    titre du décret 2015-759 (Loky Manambato), tandis que le texte intégral
+#    crée le "Complexe Lac-Forêt Ambondrobe" (Paysage Harmonieux Protégé,
+#    catégorie V, 6 133 ha). Vérifications : texte intégral de cette ligne
+#    (html_fr) et fiche Ambondrobe de protectedareas.mg ("Selon le Décret
+#    n° 2015-758 du 28 avril 2015"). La ligne est ré-attribuée à Ambondrobe ;
+#    le décret 2015-759 de Loky Manambato est ajouté séparément (point 2).
+decision_pa <- decision_pa %>%
+  mutate(
+    WDPA_NAME = ifelse(num_texte == "2015-758", "Complexe Lac Forêt Ambondrobe", WDPA_NAME),
+    WDPAID = ifelse(num_texte == "2015-758", 555697875, WDPAID),
+    ap_nom_texte = ifelse(num_texte == "2015-758", "Complexe Lac-Forêt Ambondrobe", ap_nom_texte),
+    objet_texte = ifelse(
+      num_texte == "2015-758",
+      "Portant création de l'Aire Protégée dénommée \"Complexe Lac-Forêt Ambondrobe\".",
+      objet_texte
+    ),
+    notes_texte = ifelse(
+      num_texte == "2015-758",
+      paste(
+        "Métadonnées CNLEGIS corrigées : l'objet reprenait par erreur le titre",
+        "du décret 2015-759 (Loky Manambato) ; le texte intégral crée le",
+        "Complexe Lac-Forêt Ambondrobe (cf. protectedareas.mg, fiche Ambondrobe)."
+      ),
+      notes_texte
+    )
+  )
+
+# Garde-fou : le texte intégral de la ligne 2015-758 doit bien concerner
+# Ambondrobe (protection contre un changement du corpus source).
+stopifnot(grepl(
+  "Ambondrobe",
+  decision_pa %>% filter(num_texte == "2015-758") %>% pull(html_fr),
+  ignore.case = TRUE
+))
+
+# 2. Décret 2015-759 du 28 avril 2015 (Loky Manambato) : absent du corpus
+#    scrapé. Numéro, date et objet vérifiés sur protectedareas.mg (document
+#    163248, "DECRET N°2015-759. Portant création de l'Aire Protégée dénommée
+#    Loky Manamabato, Communes rurales Ampasikinana, Maromokotra, Nosibe,
+#    Daraina, District Vohemar, Région SAVA"). Le texte intégral reste à
+#    re-récupérer depuis CNLEGIS.
+decret_2015_759 <- tibble::tibble(
+  date_texte = as.Date("2015-04-28"),
+  ap_nom_texte = "Loky Manambato",
+  WDPA_NAME = "Loky Manambato",
+  WDPAID = 555697908,
+  texte = NA_character_,
+  type_texte = "Décret",
+  num_texte = "2015-759",
+  num_texte_variante = "D2015-759",
+  id_texte = NA_character_,
+  objet_texte = paste(
+    "Portant création de l'Aire Protégée dénommée \"Loky Manambato\",",
+    "Communes rurales Ampasikinana, Maromokotra, Nosibe, Daraina,",
+    "District de Vohémar, Région SAVA."
+  ),
+  type_decision = "creation_definitive",
+  date_jo = as.Date(NA),
+  page_jo = NA_character_,
+  etat_texte = "En vigueur",
+  notes_texte = paste(
+    "Ligne ajoutée manuellement : décret absent du corpus scrapé ; numéro,",
+    "date et objet vérifiés sur protectedareas.mg (document 163248).",
+    "Texte intégral à re-récupérer depuis CNLEGIS."
+  ),
+  ministeres = NA_character_,
+  html_fr = NA_character_,
+  html_mg = NA_character_,
+  doc_pdf_fr = NA_character_,
+  doc_pdf_mg = NA_character_
+)
+decision_pa <- decision_pa %>% bind_rows(decret_2015_759)
+
+# 3. Décret 2015-782 du 28 avril 2015 : le texte intégral crée le complexe
+#    CAPAM ("regroupement des Aires Protégées de différents statuts dénommé
+#    Complexe des Aires Protégées Ambohimirahavavy-Marivorahona") composé de
+#    la RRN de COMATSA-Nord (catégorie VI, 237 883 ha), du PHP de COMATSA-Sud
+#    (catégorie V, 80 204 ha), de la RNI de Tsaratanàna et de ses extensions
+#    (catégorie I), de la RRN de Mahimborondro (catégorie VI, 75 163 ha) et du
+#    PHP de Bemanevika (catégorie V, 35 605 ha). La ligne unique du corpus
+#    n'était rattachée qu'au complexe (555697871) ; elle est dupliquée pour
+#    chaque composante nouvelle, comme pour le décret 2015-808.
+composantes_2015_782 <- tibble::tibble(
+  WDPAID = c(555697907, 555697904, 555697906, 555697905),
+  WDPA_NAME = c("COMATSA Nord", "COMATSA Sud", "Bemanevika", "Mahimborondro")
+)
+ligne_2015_782 <- decision_pa %>%
+  filter(num_texte == "2015-782") %>%
+  slice(1)
+expansion_2015_782 <- ligne_2015_782[rep(1, nrow(composantes_2015_782)), ]
+expansion_2015_782$WDPAID <- composantes_2015_782$WDPAID
+expansion_2015_782$WDPA_NAME <- composantes_2015_782$WDPA_NAME
+expansion_2015_782$ap_nom_texte <- composantes_2015_782$WDPA_NAME
+decision_pa <- decision_pa %>% bind_rows(expansion_2015_782)
+
+# Validation des corrections
+stopifnot(
+  nrow(decision_pa %>% filter(num_texte == "2015-782")) == 5L,
+  nrow(decision_pa %>% filter(num_texte == "2015-758")) == 1L,
+  nrow(decision_pa %>% filter(num_texte == "2015-759")) == 1L,
+  decision_pa %>% filter(num_texte == "2015-758") %>% pull(WDPAID) == 555697875,
+  decision_pa %>% filter(num_texte == "2015-759") %>% pull(WDPAID) == 555697908
+)
+cat(paste0(
+  "Corrections CNLEGIS : 2015-758 re-attribue a Ambondrobe (555697875) ; ",
+  "2015-759 ajoute pour Loky Manambato (555697908) ; 2015-782 duplique pour ",
+  "les 4 composantes nouvelles du complexe CAPAM\n"
+))
+
+write_rds(decision_pa, "data/id/legal_texts.rds")
+zip::zip(
+  "data/id/legal_texts.zip",
+  files = "data/id/legal_texts.rds",
+  mode = "cherry-pick"
+)
+```
+
+Le registre est vérifié par une série de tests unitaires exécutés au moment du rendu : unicité des liens texte-site, expansion complète des décrets multi-sites, gardes-fous sur les liens corrigés (décrets 2015-758, 2015-759 et 2015-782, textes d'Ankafobe). Tout échec interrompt le rendu.
+
+```{r tests-legal_texts}
+# Render-time unit tests for data/id/legal_texts.rds (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("legal_texts")
+```
+
+La base ainsi consolidée peut servir de référence pour des travaux d’analyse juridique, historique ou spatiale sur la dynamique des aires protégées à Madagascar. Elle constitue aussi une base d’appui pour la production d’indicateurs ou la vérification des statuts réglementaires.
+
+Nous disposons maintenant d’une base de données consolidée des décisions réglementaires, où chaque texte est relié aux aires protégées qu’il concerne. Cette base est prête à être croisée avec les données spatiales pour analyser l’évolution historique des aires protégées à Madagascar.

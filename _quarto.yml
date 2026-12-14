@@ -13,16 +13,19 @@ book:
   chapters:
     - index.qmd
     - part: "Sources de données"
+      part-en: "Data sources"
       chapters:
         - 01_sapm_data.qmd
         - 02_wdpa_data.qmd
         - 03_legal_docs.qmd
     - part: "Consolidation et validation"
+      part-en: "Consolidation and validation"
       chapters:
         - 04_combination.qmd
         - 05_visual_verif.qmd
         - 06_subdivisions.qmd
     - part: "Production des amendements"
+      part-en: "Amendment production"
       chapters:
         - 07_curation.qmd
         - 08_yaml_registry.qmd
@@ -30,6 +33,9 @@ book:
     - 10_references.qmd
 
 bibliography: references.bib
+
+title-en: "Madagascar Protected Areas: A Dynamic Data Model"
+subtitle-en: "Methodological documentation (2000-2025)"
 
 format:
   html:
@@ -47,3 +53,16 @@ execute:
 language:
   title-block-author-single: "Auteurs"
   title-block-published: "Dernière mise à jour"
+
+babelquarto:
+  languagecodes:
+  - name: en
+    text: "English"
+  - name: fr
+    text: "Français"
+  mainlanguage: 'fr'
+  languages: ['en']
+description-en: "Methodological documentation of the dynamic protected-area data model for Madagascar."
+abstract-en: "A temporally explicit data model documenting changes in Madagascar's protected areas."
+author-en: "Florent Bédécarrats, Seheno Ramanantsoa, Ollier D. Andrianambinina"
+lang: fr

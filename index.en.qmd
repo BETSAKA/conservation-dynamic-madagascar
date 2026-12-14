@@ -1,0 +1,89 @@
+# Introduction {.unnumbered}
+
+## Summary
+
+Spatial data on protected areas are essential for conservation research. Existing databases often describe only current boundaries and overlook historical changes, creating bias in environmental and social impact analyses. This project proposes a dynamic data model documenting the evolution of protected areas in Madagascar from 2000 to 2024. Each successive state is recorded with its validity period, providing a robust analytical basis for researchers and practitioners.
+
+## Context and challenges
+
+### The importance of open data
+
+Madagascar has limited resources for managing administrative and conservation data. Conservation data were once available through the "Redbioma" portal, but it is now offline. Publishing data through a durable open-data portal backed by archiving improves accessibility, transparency, reproducibility, and persistence.
+
+### Limits of current approaches
+
+National and international databases generally describe current protected-area characteristics without accounting for past changes. This static approach loses information and introduces bias in impact assessments and historical analyses, especially when boundaries have changed ("degazetting").
+
+## Data model architecture
+
+The dataset is a **temporally explicit extension of the WDPA**. It incorporates legal history, spatial changes, and secondary zoning whenever these data are available. For each WDPAID, it reconstructs a **series of successive states**, each associated with an explicit validity period (`valid_from` - `valid_to`), while remaining compatible with the WDPA schema when historical information is unavailable.
+
+### Operating principle
+
+The model combines default completion with explicit, deterministic precedence rules:
+
+1. **WDPA baseline**: In the absence of another source, WDPA attributes and geometry generate a state beginning at `STATUS_YR`.
+2. **Temporal segmentation**: Legal decisions, historical boundaries, and secondary zoning divide the timeline into non-overlapping validity intervals.
+3. **Inheritance and additions**: Earlier states inherit WDPA attributes unless dated legal or spatial sources specify differences.
+4. **Zone model**: External boundaries use `external_boundary`, allowing outer boundaries and secondary subdivisions to be represented together.
+
+### System components
+
+The system complements the WDPA through three components:
+
+**1. YAML amendment registry** (the core of the system)
+
+Changes to the WDPA are stored as versioned YAML files, with associated geometries in GeoJSON. The registry records dates, legal sources, amendment types, corrections, status changes, boundary modifications, and secondary zoning.
+
+**2. CAR (Consolidation and Auditing Rules)**
+
+Reproducible R rules read the YAML registry and WDPA, apply precedence rules, and generate auditable temporal states.
+
+**3. SAT/FAT working tables (optional)**
+
+SAT is an sf table for geometries and FAT is a tibble for attributes. Both are temporary working tools exported to the canonical YAML registry.
+
+### Output format
+
+The final long-format table contains:
+
+```
+state_id | WDPAID | valid_from | valid_to | zone_type | zone_name | geometry | [WDPA attributes] | amendment_source
+```
+
+Each row represents one zone in one temporal state. Outputs are available as RDS, GeoPackage, and GeoParquet files.
+
+## Methodology
+
+1. Harmonise SAPM data (2002-2024).
+2. Harmonise WDPA data and extract Madagascar.
+3. Build a regulatory database from CNLEGIS.
+4. Consolidate and match spatial and textual sources using WDPAID.
+5. Validate matches with an interactive Shiny tool.
+6. Identify and validate secondary zoning.
+7. Document amendments in SAT/FAT tables.
+8. Export the canonical versioned YAML registry.
+9. Apply CAR rules to generate temporal states.
+
+## Reading guide
+
+Part 1 presents and harmonises the SAPM, WDPA, and CNLEGIS sources. Part 2 describes source matching, visual validation, and secondary zoning. Part 3 documents WDPA corrections, exports the YAML registry, and applies CAR temporal-consolidation rules.
+
+## Data and reproducibility
+
+Source data remain external to the repository, while derived outputs and the amendment registry are versioned here. WDPA-derived files correspond to a historical Madagascar-only snapshot based on the November 2025 WDPA release. For current official data, consult [Protected Planet](https://www.protectedplanet.net), or reproduce an updated dataset by downloading the latest WDPA release and rerunning this protocol.
+
+Direct downloads:
+
+- [Dynamic GeoPackage](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.gpkg?raw=1)
+- [Dynamic GeoParquet](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.parquet?raw=1)
+- [Native R object](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.rds?raw=1)
+- [YAML amendment registry](https://github.com/BETSAKA/conservation-dynamic-madagascar/tree/main/data/amendments)
+
+## Use cases
+
+The model supports WDPA quality control, integration of temporary protections, documentation of status changes, rigorous impact studies, degazetting analyses, zone-specific effectiveness assessments, conservation trajectories, regulatory traceability, and reproducible research.
+
+## Outlook
+
+This project proposes a replicable framework for understanding conservation dynamics. Its versioned YAML registry and auditable CAR rules support collaborative extension through GitHub pull requests.

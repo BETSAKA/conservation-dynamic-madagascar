@@ -1,0 +1,1290 @@
+# CAR - Consolidation and auditing rules
+
+## Overview
+
+Le CAR (Consolidation and Auditing Rules) transforme les données de base WDPA et les amendements YAML en un jeu de données temporel et spatialement explicite. Chaque aire protégée est représentée comme une séquence d'états délimités dans le temps, chaque état pouvant contenir plusieurs zones (limite externe, noyaux durs, zones tampons).
+
+**Principes fondamentaux :**
+
+1. **WDPA comme base de référence** : L'état actuel est hérité par défaut
+2. **Les amendements YAML prévalent** : L'information datée explicite est prioritaire
+3. **Uniquement les deltas**: Seules les modifications sont documentées dans les amendements, les information actuellement valides incluses dans WDPA ne sont pas dupliquées.
+3. **Segmentation temporelle** : Toutes les dates (WDPA et amendements) créent des intervalles non chevauchants
+4. **Modèle de zones** : Limites externes et zonages secondaires coexistent
+5. **Fail-fast** : Les conflits génèrent des erreurs plutôt que de se résoudre silencieusement
+
+**Types d'amendements reconnus :**
+
+- `status_change` : Changement de statut historique (période close uniquement, le statut actuel est dans WDPA)
+- `correction` : Correction d'un attribut WDPA erroné (peut être open-ended)
+- `boundary_modification` : Géométrie historique différente de la géométrie WDPA actuelle
+- `secondary_zoning` : Zonage secondaire (noyaux durs, zones tampons)
+- `temporary_protection` : Mise en protection temporaire (avant désignation permanente)
+
+**Structure de sortie :**
+
+```
+state_id | WDPAID | valid_from | valid_to | zone_type | zone_name | geometry | [WDPA attributes] | amendment_source | geometry_source_dataset_id
+```
+
+Chaque ligne représente une zone dans un état temporel. Une AP avec des modifications de limites et un zonage secondaire aura plusieurs lignes par période.
+
+## Downloading published outputs
+
+Les sorties dérivées de la WDPA produites par le CAR sont maintenant incluses dans ce dépôt et diffusées avec l'autorisation de l'UNEP-WCMC.
+
+Attention : ces sorties dérivées de la WDPA, correspondent a un instantané historique limité a Madagascar, fondé sur la version de novembre 2025 de la WDPA. Elles peuvent donc devenir obsolètes. Pour accéder aux données officielles les plus récentes sur les aires protégées et conservées, consulter [Protected Planet](https://www.protectedplanet.net). Il est également possible, et recommandé, de reproduire une version à jour de ce jeu de données en téléchargeant la dernière version de la WDPA puis en réexecutant le protocole de consolidation documenté dans ce dépôt.
+
+Source de base a citer pour les sorties dérivées de la WDPA : **UNEP-WCMC and IUCN (2025). Protected Planet: The World Database on Protected Areas (WDPA), version de novembre 2025. Cambridge, UK et Gland, Suisse. Disponible sur [Protected Planet](https://www.protectedplanet.net).**
+
+- [Télécharger le GeoPackage](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.gpkg?raw=1)
+- [Télécharger le Parquet](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.parquet?raw=1)
+- [Télécharger l'objet RDS](https://github.com/BETSAKA/conservation-dynamic-madagascar/blob/main/data/dynamic_wdpa.rds?raw=1)
+- [Consulter le registre YAML des amendements](https://github.com/BETSAKA/conservation-dynamic-madagascar/tree/main/data/amendments)
+
+Les données sources brutes (WDPA, SAPM, CNLEGIS) restent documentées dans ce dépôt mais continuent d'etre obtenues depuis leurs canaux d'origine.
+
+```{r setup}
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(sf)
+library(yaml)
+library(wdpar)
+library(lubridate)
+
+# Load WDPA reference
+wdpa_reference_path <- "data/WDPA_WDOECM_Nov2025_Public_MDG.zip"
+
+if (!file.exists(wdpa_reference_path)) {
+  stop(
+    "Missing WDPA baseline: ",
+    wdpa_reference_path,
+    ". Download the November 2025 Madagascar WDPA extract from Protected Planet ",
+    "and place it at this exact path to reproduce the published dataset."
+  )
+}
+
+wdpa_mdg <- wdpa_read(wdpa_reference_path)
+```
+
+## Reading the amendment registry
+
+Le registre d'amendements consiste en fichiers YAML (métadonnées) et fichiers GeoJSON (géométries) créés par `07_curation.qmd`.
+
+```{r read-amendments}
+#' Read YAML amendment registry
+#'
+#' Parses all YAML files in the amendments directory and returns a structured
+#' tibble with amendment metadata. Spatial amendments include geometry references.
+#'
+#' @param dir Path to amendments directory
+#' @return List with components:
+#'   - all: All amendments as tibble
+#'   - spatial: Spatial amendments only
+#'   - attribute: Attribute amendments only
+read_yaml_amendments <- function(dir = "data/amendments") {
+  yaml_files <- list.files(dir, pattern = "\\.yml$", full.names = TRUE)
+
+  if (length(yaml_files) == 0) {
+    stop("No YAML files found in ", dir)
+  }
+
+  # Parse each YAML
+  amendments <- map_dfr(yaml_files, function(yaml_path) {
+    a <- yaml::read_yaml(yaml_path)
+
+    # Required fields validation
+    required <- c("amendment_id", "wdpaid", "amendment_kind", "amendment_type")
+    missing <- setdiff(required, names(a))
+    if (length(missing) > 0) {
+      stop(
+        "Missing required fields in ",
+        basename(yaml_path),
+        ": ",
+        paste(missing, collapse = ", ")
+      )
+    }
+
+    tibble(
+      amendment_id = a$amendment_id,
+      wdpaid = a$wdpaid,
+      wdpa_name = a$wdpa_name %||% NA_character_,
+      amendment_kind = a$amendment_kind,
+      amendment_type = a$amendment_type,
+
+      # Temporal bounds
+      valid_from = if (!is.null(a$valid_from)) {
+        as.Date(a$valid_from)
+      } else {
+        as.Date(NA)
+      },
+      valid_to = if (!is.null(a$valid_to)) as.Date(a$valid_to) else as.Date(NA),
+
+      # Legal instrument
+      legal_source = a$legal_instrument$source %||% NA_character_,
+      legal_number = a$legal_instrument$number %||% NA_character_,
+      legal_date = if (!is.null(a$legal_instrument$date)) {
+        as.Date(a$legal_instrument$date)
+      } else {
+        as.Date(NA)
+      },
+      legal_url = a$legal_instrument$url %||% NA_character_,
+
+      notes = a$notes %||% NA_character_,
+
+      # Spatial-specific fields
+      geometry_ref = a$geometry_ref %||% NA_character_,
+      geometry_source_dataset = a$geometry_source_dataset_id %||% NA_character_,
+      geom_file = if (!is.null(a$geometry_ref)) {
+        file.path(dir, a$geometry_ref)
+      } else {
+        NA_character_
+      },
+
+      # Attribute-specific fields (store as list column)
+      attributes = if (!is.null(a$attributes)) {
+        list(a$attributes)
+      } else {
+        list(NULL)
+      },
+
+      # Provenance
+      yaml_path = yaml_path
+    )
+  })
+
+  # Split by kind
+  list(
+    all = amendments,
+    spatial = amendments |> filter(amendment_kind == "spatial"),
+    attribute = amendments |> filter(amendment_kind == "attribute")
+  )
+}
+
+# Load amendments
+amendments <- read_yaml_amendments("data/amendments")
+
+# Summary
+cat("Amendment registry loaded:\n")
+cat("  Total amendments:", nrow(amendments$all), "\n")
+cat("  Spatial:", nrow(amendments$spatial), "\n")
+cat("  Attribute:", nrow(amendments$attribute), "\n")
+cat("\nAmendment types:\n")
+amendments$all |>
+  count(amendment_kind, amendment_type) |>
+  print()
+```
+
+## Consolidation functions
+
+### Génération de chronologie
+
+Création d'intervalles temporels non chevauchants en combinant tous les marqueurs de dates issus de WDPA et des amendements.
+
+```{r timeline}
+#' Convert WDPA STATUS_YR to a Date
+#'
+#' STATUS_YR = 0 in the WDPCA means the status year is not reported; it is not
+#' the year 0000. Missing, blank or non-numeric values are treated the same way.
+#' The raw STATUS_YR attribute itself is never altered; only the derived
+#' temporal field uses this conversion.
+#'
+#' @param status_yr STATUS_YR value or vector (numeric or character)
+#' @return Date vector (YYYY-01-01), NA when the year is unknown
+status_yr_to_date <- function(status_yr) {
+  yr <- suppressWarnings(as.numeric(status_yr))
+  ok <- !is.na(yr) & is.finite(yr) & yr > 0
+  out <- rep(as.Date(NA), length(yr))
+  out[ok] <- as.Date(sprintf("%04.0f-01-01", yr[ok]))
+  out
+}
+
+#' Generate timeline breakpoints for a protected area
+#'
+#' Collects all temporal markers (STATUS_YR from WDPA, valid_from/valid_to from
+#' amendments) and creates non-overlapping intervals. STATUS_YR = 0 or missing
+#' means an unreported year: it produces no breakpoint.
+#'
+#' @param wdpaid_val WDPAID to generate timeline for
+#' @param wdpa WDPA reference dataset
+#' @param amendments Amendment registry (from read_yaml_amendments)
+#' @return Tibble with interval_start and interval_end columns
+generate_timeline <- function(wdpaid_val, wdpa, amendments) {
+  # Get WDPA record (may be absent for dissolved/merged PAs)
+  wdpa_record <- wdpa |> filter(WDPAID == wdpaid_val)
+
+  # Collect all dates from amendments
+  pa_amendments <- amendments$all |> filter(wdpaid == wdpaid_val)
+
+  if (nrow(wdpa_record) == 0 && nrow(pa_amendments) == 0) {
+    stop("WDPAID ", wdpaid_val, " not found in WDPA and has no amendments")
+  }
+
+  # Amendment dates (authoritative when present)
+  amendment_dates <- c(
+    pa_amendments$valid_from[!is.na(pa_amendments$valid_from)],
+    pa_amendments$valid_to[!is.na(pa_amendments$valid_to)]
+  )
+
+  # STATUS_YR fallback logic:
+  # 1. Always used when no amendments exist (baseline-only PA).
+  # 2. Also used when a boundary_modification has valid_to but no valid_from
+  #    AND no other amendment provides a date earlier than that valid_to.
+  #    This ensures the pre-modification period is represented.
+  # 3. Skipped otherwise: amendments already provide the correct temporal
+  #    segmentation and STATUS_YR would create spurious intervals.
+  wdpa_date <- NULL
+  if (nrow(wdpa_record) > 0) {
+    status_yr_date <- status_yr_to_date(wdpa_record$STATUS_YR[1])
+
+    if (length(amendment_dates) == 0) {
+      # Case 1: no amendments at all
+      wdpa_date <- status_yr_date
+    } else if (!is.na(status_yr_date)) {
+      # Case 2: check for spatial amendments missing valid_from
+      spatial_no_from <- pa_amendments |>
+        filter(amendment_kind == "spatial",
+               amendment_type == "boundary_modification",
+               is.na(valid_from),
+               !is.na(valid_to))
+
+      if (nrow(spatial_no_from) > 0) {
+        # Only add STATUS_YR if it is strictly earlier than all existing dates
+        if (status_yr_date < min(amendment_dates)) {
+          wdpa_date <- status_yr_date
+        }
+      }
+    }
+  }
+
+  dates <- c(wdpa_date, amendment_dates)
+  # An unknown STATUS_YR (NA) is not a chronology breakpoint
+  dates <- dates[!is.na(dates)] |>
+    unique() |>
+    sort()
+
+  # No usable breakpoint at all: fall back to a single undated state
+  # (deterministic) rather than inventing year 0000
+  if (length(dates) == 0) {
+    return(tibble(interval_start = as.Date(NA), interval_end = as.Date(NA)))
+  }
+
+  # Restore Date class if lost during c() / unique() / sort()
+  dates <- as.Date(dates, origin = "1970-01-01")
+
+  # Créer les intervalles
+  tibble(
+    interval_start = dates,
+    interval_end = c(dates[-1], as.Date(NA)) # Dernier intervalle ouvert
+  )
+}
+```
+
+### Règles de précédence
+
+**Précédence spatiale :**
+
+1. Pour `boundary_modification` : La géométrie de l'amendement remplace WDPA pendant sa période de validité
+2. Pour `secondary_zoning` : Additif (crée des zones supplémentaires en plus de la limite)
+3. Plusieurs boundary_modifications dans la même période : ERREUR (conflit)
+
+**Précédence des attributs :**
+
+1. Les attributs des amendements remplacent WDPA pendant la période de validité
+2. Les attributs non spécifiés héritent de WDPA
+3. Plusieurs amendements d'attributs avec des attributs chevauchants dans la même période : ERREUR
+
+```{r precedence}
+#' Find active amendments for a time interval
+#'
+#' Returns amendments whose validity period overlaps with [interval_start, interval_end).
+#' An amendment is active if:
+#' - It starts before the interval ends (or interval is open-ended)
+#' - It ends after the interval starts (or amendment is open-ended)
+#'
+#' Exception for secondary_zoning: an amendment with both bounds unknown has
+#' no documented historical validity, so it is attached only to the current
+#' open-ended state of the PA (interval_end = NA), never to closed historical
+#' states. Other amendment types keep the ordinary interpretation of undated
+#' validity.
+#'
+#' @param amendments_df Amendment registry subset (spatial or attribute)
+#' @param wdpaid_val WDPAID to filter
+#' @param interval_start Start of interval (inclusive)
+#' @param interval_end End of interval (exclusive), NA for open-ended
+#' @return Filtered tibble of active amendments
+find_active_amendments <- function(
+  amendments_df,
+  wdpaid_val,
+  interval_start,
+  interval_end
+) {
+  # Replace NA interval_end with far-future date for comparison
+  effective_end <- if (is.na(interval_end)) {
+    as.Date("2100-01-01")
+  } else {
+    interval_end
+  }
+
+  active <- amendments_df |>
+    filter(wdpaid == wdpaid_val) |>
+    filter(
+      # Amendment starts before interval ends
+      (is.na(valid_from) | valid_from < effective_end) &
+        # Amendment ends after interval starts
+        (is.na(valid_to) | is.na(interval_start) | valid_to > interval_start)
+    )
+
+  # Undated secondary_zoning (both bounds NA): only active in the current
+  # open-ended state. Dated secondary_zoning keeps ordinary overlap rules.
+  if (!is.na(interval_end)) {
+    active <- active |>
+      filter(
+        !(amendment_type == "secondary_zoning" &
+          is.na(valid_from) &
+          is.na(valid_to))
+      )
+  }
+
+  active
+}
+
+#' Check for conflicts in amendments
+#'
+#' Detects multiple amendments affecting the same attribute/geometry in the same
+#' period. temporary_protection amendments are treated as attribute amendments
+#' for conflict purposes.
+#'
+#' @param amendments_active Active amendments for an interval
+#' @param type "boundary" or "attribute"
+#' @return FALSE if no conflict (throws error on conflict)
+check_conflicts <- function(amendments_active, type = "boundary") {
+  if (type == "boundary") {
+    # Multiple boundary_modifications in same period
+    boundary_mods <- amendments_active |>
+      filter(amendment_type == "boundary_modification")
+
+    if (nrow(boundary_mods) > 1) {
+      stop(
+        "Conflict: Multiple boundary_modification amendments active in same period:\n",
+        paste(boundary_mods$amendment_id, collapse = "\n")
+      )
+    }
+  } else if (type == "attribute") {
+    # Filter to amendments that actually have non-null attributes
+    attr_amendments <- amendments_active |>
+      filter(map_lgl(attributes, ~ !is.null(.x) && length(.x) > 0))
+
+    if (nrow(attr_amendments) > 1) {
+      # Check for overlapping attributes
+      all_attr_names <- map(attr_amendments$attributes, names) |>
+        unlist()
+
+      duplicated_attrs <- all_attr_names[duplicated(all_attr_names)]
+
+      if (length(duplicated_attrs) > 0) {
+        for (attr_name in unique(duplicated_attrs)) {
+          conflicting <- attr_amendments |>
+            filter(map_lgl(attributes, ~ attr_name %in% names(.x)))
+
+          # Extract values for this attribute across conflicting amendments
+          values <- map_chr(
+            conflicting$attributes,
+            ~ as.character(.x[[attr_name]])
+          )
+
+          # Only error if values actually differ (identical values = no conflict)
+          if (n_distinct(values) > 1) {
+            stop(
+              "Conflict: Multiple amendments set different values for '",
+              attr_name,
+              "' in same period:\n",
+              paste(
+                conflicting$amendment_id,
+                ":",
+                values,
+                collapse = "\n"
+              )
+            )
+          }
+        }
+      }
+    }
+  }
+
+  FALSE
+}
+```
+
+### Consolidation des états
+
+Application des amendements à la base WDPA pour chaque intervalle temporel, créant des enregistrements de zones.
+
+```{r consolidate}
+#' Standardize types for dynamic WDPA states
+#'
+#' Converts all WDPA attribute columns to character for consistency across
+#' amended and non-amended states. Preserves special columns (dates, IDs, geometry).
+#'
+#' @param df A data frame or sf object with WDPA columns
+#' @return Same object with standardized types
+standardize_types <- function(df) {
+  # Columns that should remain as-is (dates, identifiers, geometry)
+  preserve_cols <- c(
+    "valid_from",
+    "valid_to",
+    "state_id",
+    "zone_type",
+    "zone_name",
+    "amendment_source",
+    "geometry"
+  )
+
+  # Convert all WDPA columns (not in preserve list) to character
+  # Use vapply + sprintf to avoid R 4.5 prettyNum() / format.default() issues
+  num_cols <- names(df)[map_lgl(df, is.numeric)]
+  num_cols <- setdiff(num_cols, preserve_cols)
+
+  for (col in num_cols) {
+    vals <- df[[col]]
+    # Integer-like values: no decimal; true doubles: full precision
+    df[[col]] <- ifelse(
+      is.na(vals),
+      NA_character_,
+      ifelse(
+        vals == trunc(vals),
+        sprintf("%.0f", vals),
+        sprintf("%g", vals)
+      )
+    )
+  }
+
+  df
+}
+
+#' Build a deterministic, unique state identifier
+#'
+#' A state is identified by its WDPAID and the exact start date of its
+#' temporal interval (format YYYYMMDD). Two states of the same protected area
+#' beginning in the same year thus receive distinct identifiers. States with
+#' an undefined start date (valid_from = NA) receive a "NODATE" suffix; the
+#' timeline of a PA cannot contain two undated intervals, so uniqueness is
+#' preserved.
+#'
+#' @param wdpaid WDPAID of the protected area (numeric or character)
+#' @param valid_from Start of validity of the state (Date or NA)
+#' @return Character vector of state identifiers
+make_state_id <- function(wdpaid, valid_from) {
+  ifelse(
+    is.na(valid_from),
+    paste0(wdpaid, "_NODATE"),
+    paste0(wdpaid, "_", format(valid_from, "%Y%m%d"))
+  )
+}
+
+#' Consolidate PA states by applying amendments
+#'
+#' Main function that generates temporal states with zones for a single
+#' protected area. Implements the "delta-only" model: amendments only document
+#' differences from WDPA. The current period always inherits from WDPA unless
+#' a correction amendment exists.
+#'
+#' @param wdpaid WDPAID to process
+#' @param wdpa WDPA reference dataset
+#' @param amendments Amendment registry
+#' @return sf object with one row per zone per temporal state
+consolidate_pa_states <- function(wdpaid, wdpa, amendments) {
+  # Get WDPA baseline (may be absent for dissolved/merged PAs)
+  wdpa_record <- wdpa |> filter(WDPAID == wdpaid)
+  has_wdpa <- nrow(wdpa_record) > 0
+
+  # Generate timeline
+  timeline <- generate_timeline(wdpaid, wdpa, amendments)
+
+  # For each interval, create state(s)
+  states <- map_dfr(seq_len(nrow(timeline)), function(i) {
+    interval_start <- timeline$interval_start[i]
+    interval_end <- timeline$interval_end[i]
+
+    # Find active amendments
+    active_spatial <- find_active_amendments(
+      amendments$spatial,
+      wdpaid,
+      interval_start,
+      interval_end
+    )
+    active_attribute <- find_active_amendments(
+      amendments$attribute,
+      wdpaid,
+      interval_start,
+      interval_end
+    )
+
+    # Check conflicts
+    check_conflicts(active_spatial, "boundary")
+    check_conflicts(active_attribute, "attribute")
+
+    # Start with WDPA attributes or minimal skeleton for dissolved PAs
+    if (has_wdpa) {
+      state_attrs <- wdpa_record |>
+        st_drop_geometry() |>
+        standardize_types()
+    } else {
+      # Dissolved/merged PA: build minimal skeleton from amendment metadata
+      pa_meta <- amendments$all |> filter(wdpaid == !!wdpaid) |> slice(1)
+      state_attrs <- tibble(
+        WDPAID = as.character(wdpaid),
+        NAME = pa_meta$wdpa_name %||% as.character(wdpaid),
+        ISO3 = pa_meta$amendment_id |>
+          str_extract("^[A-Z]{3}") %||%
+          NA_character_
+      )
+    }
+
+    # Apply attribute amendments (status_change, correction, temporary_protection)
+    # Only amendments active in this interval override WDPA attributes.
+    # For the open period, WDPA baseline is used unless a correction exists.
+    if (nrow(active_attribute) > 0) {
+      for (j in seq_len(nrow(active_attribute))) {
+        attrs <- active_attribute$attributes[[j]]
+        if (!is.null(attrs)) {
+          for (attr_name in names(attrs)) {
+            state_attrs[[attr_name]] <- as.character(attrs[[attr_name]])
+          }
+        }
+      }
+
+      # Generic temporary-protection IUCN rule: a temporary-protection state
+      # must not inherit an IUCN category from the later/current WDPCA
+      # baseline (arrêtés de protection temporaire do not carry an IUCN
+      # category; the category appears only in the later permanent decree).
+      # If an active temporary_protection amendment explicitly sets IUCN_CAT,
+      # that explicit value (applied above) is preserved. Other amendment
+      # types (status_change, correction) and baseline-only states keep the
+      # ordinary behaviour.
+      active_temp_protection <- active_attribute |>
+        filter(amendment_type == "temporary_protection")
+
+      if (nrow(active_temp_protection) > 0) {
+        temp_has_iucn <- map_lgl(
+          active_temp_protection$attributes,
+          ~ "IUCN_CAT" %in% names(.x %||% list())
+        )
+        if (!any(temp_has_iucn)) {
+          state_attrs[["IUCN_CAT"]] <- "Not Reported"
+        }
+      }
+    }
+
+    # Derive STATUS_YR from context:
+    # Per WDPA manual, STATUS_YR = year the *current status* came into effect.
+    #
+    # Two cases:
+    # 1. A status_change/temporary_protection is active in this interval:
+    #    then STATUS_YR = year(valid_from) of that amendment (= when this
+    #      historical status started).
+    # 2. No status amendment active in this interval:
+    #    then STATUS_YR comes from WDPA baseline or from a `correction` amendment
+    #      if one exists. Corrections are open-ended and already applied above.
+    #      When WDPA eventually fixes its STATUS_YR, the correction simply
+    #      overwrites with the same value (idempotent, no conflict).
+    status_amendments <- active_attribute |>
+      filter(amendment_type %in% c("status_change", "temporary_protection"))
+
+    if (nrow(status_amendments) > 0) {
+      # Case 1: active status amendment -- year of its valid_from
+      status_yr_date <- max(status_amendments$valid_from, na.rm = TRUE)
+      state_attrs[["STATUS_YR"]] <- as.character(year(status_yr_date))
+    }
+    # Case 2: no override needed — WDPA or correction already in state_attrs
+
+    # Pre-compute state_id outside mutate to avoid R 4.5 format()/prettyNum()
+    # interaction issues inside dplyr context. Unique identifier: WDPAID and
+    # exact start date (YYYYMMDD) of the interval.
+    current_state_id <- make_state_id(wdpaid, interval_start)
+
+    # Additional zones: Secondary zoning (may contain multiple features).
+    # Identified before the external boundary so that an interval without any
+    # valid zone can be skipped entirely.
+    secondary_zones <- active_spatial |>
+      filter(amendment_type == "secondary_zoning")
+
+    # Create zones
+    zones <- list()
+
+    # Zone 1: External boundary
+    boundary_mod <- active_spatial |>
+      filter(amendment_type == "boundary_modification")
+
+    if (nrow(boundary_mod) > 0) {
+      # Use amended boundary
+      geom <- st_read(boundary_mod$geom_file[1], quiet = TRUE)
+      zones[[1]] <- state_attrs |>
+        mutate(
+          state_id = current_state_id,
+          valid_from = interval_start,
+          valid_to = interval_end,
+          zone_type = "external_boundary",
+          zone_name = NA_character_,
+          amendment_source = boundary_mod$amendment_id[1],
+          geometry_source_dataset_id = boundary_mod$geometry_source_dataset[1],
+          geometry = st_geometry(geom)[1]
+        ) |>
+        st_as_sf()
+    } else if (has_wdpa) {
+      # Use WDPA boundary with standardized types
+      zones[[1]] <- wdpa_record |>
+        standardize_types() |>
+        mutate(
+          state_id = current_state_id,
+          valid_from = interval_start,
+          valid_to = interval_end,
+          zone_type = "external_boundary",
+          zone_name = NA_character_,
+          amendment_source = "WDPA",
+          geometry_source_dataset_id = "WDPA"
+        )
+    }
+    # Dissolved/merged PA with no WDPA record and no boundary_modification
+    # active in this interval: no external_boundary zone is produced for this
+    # interval. Any secondary zoning valid here is still created below; if no
+    # zone exists at all, the interval yields no row (no empty-geometry
+    # placeholder is created).
+
+    # Inherit amended attributes into boundary zone
+    if (length(zones) > 0) {
+      for (col in names(state_attrs)) {
+        if (col %in% names(zones[[1]]) && col != "WDPAID") {
+          zones[[1]][[col]] <- state_attrs[[col]]
+        }
+      }
+    }
+
+    if (nrow(secondary_zones) > 0) {
+      for (j in seq_len(nrow(secondary_zones))) {
+        geom <- st_read(secondary_zones$geom_file[j], quiet = TRUE)
+        n_features <- nrow(geom)
+
+        for (k in seq_len(n_features)) {
+          zone_name_val <- if ("zone_name" %in% names(geom)) {
+            geom$zone_name[k]
+          } else if ("name" %in% names(geom)) {
+            geom$name[k]
+          } else {
+            paste0("zone_", k)
+          }
+
+          zone <- state_attrs |>
+            mutate(
+              state_id = current_state_id,
+              valid_from = interval_start,
+              valid_to = interval_end,
+              zone_type = "secondary_zoning",
+              zone_name = zone_name_val,
+              amendment_source = secondary_zones$amendment_id[j],
+              geometry_source_dataset_id = secondary_zones$geometry_source_dataset[j],
+              geometry = st_geometry(geom)[k]
+            ) |>
+            st_as_sf()
+
+          zones[[length(zones) + 1]] <- zone
+        }
+      }
+    }
+
+    # An interval with no valid zone at all produces no row
+    if (length(zones) == 0) {
+      return(NULL)
+    }
+
+    # Combine all zones for this state
+    bind_rows(zones)
+  })
+
+  # Restore Date class lost during bind_rows() across heterogeneous sf/tibble
+
+  states$valid_from <- as.Date(states$valid_from, origin = "1970-01-01")
+  states$valid_to <- as.Date(states$valid_to, origin = "1970-01-01")
+
+  states
+}
+```
+
+## Auditabilité : Affichage de chronologie
+
+Fonction simple pour visualiser l'évolution temporelle d'une AP.
+
+```{r audit}
+#' Print timeline for a protected area
+#'
+#' Shows temporal states and amendments in chronological order for human review.
+#'
+#' @param wdpaid WDPAID to print timeline for
+#' @param states Consolidated states (output from consolidate_pa_states)
+#' @return Prints formatted timeline to console
+print_timeline <- function(wdpaid, states) {
+  pa_states <- states |>
+    filter(WDPAID == wdpaid) |>
+    st_drop_geometry() |>
+    arrange(valid_from, zone_type)
+
+  if (nrow(pa_states) == 0) {
+    cat("Aucun état trouvé pour WDPAID", wdpaid, "\n")
+    return(invisible(NULL))
+  }
+
+  pa_name <- pa_states$NAME[1]
+  cat("\n")
+  cat("═══════════════════════════════════════════════════════════════\n")
+  cat("TIMELINE:", pa_name, "(WDPAID:", wdpaid, ")\n")
+  cat("═══════════════════════════════════════════════════════════════\n\n")
+
+  current_state_id <- NULL
+
+  for (i in seq_len(nrow(pa_states))) {
+    row <- pa_states[i, ]
+
+    # Print state header if new state
+    if (is.null(current_state_id) || row$state_id != current_state_id) {
+      current_state_id <- row$state_id
+
+      period <- if (is.na(row$valid_to)) {
+        paste0(
+          format.Date(row$valid_from, "%Y-%m-%d"),
+          " to present"
+        )
+      } else {
+        paste0(
+          format.Date(row$valid_from, "%Y-%m-%d"),
+          " to ",
+          format.Date(row$valid_to, "%Y-%m-%d")
+        )
+      }
+
+      cat("┌─", period, "\n")
+      cat("│ Status:", row$DESIG, "(", row$IUCN_CAT, ")\n")
+
+      if (!is.na(row$STATUS_YR)) {
+        cat("│ STATUS_YR:", row$STATUS_YR, "\n")
+      }
+    }
+
+    # Print zone info
+    cat("│ ├─ Zone:", row$zone_type)
+    if (!is.na(row$zone_name)) {
+      cat(" (", row$zone_name, ")")
+    }
+    cat("\n")
+    cat("│ │  Source:", row$amendment_source, "\n")
+  }
+
+  cat("└─────────────────────────────────────────────────────────────\n\n")
+
+  invisible(NULL)
+}
+```
+
+## Test : une AP unique
+
+Test de consolidation sur Ankarafantsika (a des changements de statut et modifications de limites).
+
+```{r test-single}
+# Consolidate one PA
+test_states <- consolidate_pa_states(
+  wdpaid = 1299, # Ankarafantsika
+  wdpa = wdpa_mdg,
+  amendments = amendments
+)
+
+# Print timeline
+print_timeline(1299, test_states)
+
+# Inspect structure
+test_states |>
+  st_drop_geometry() |>
+  select(
+    state_id,
+    valid_from,
+    valid_to,
+    zone_type,
+    DESIG,
+    STATUS_YR,
+    amendment_source
+  )
+```
+
+## Validation : vérification systématique
+
+Détection des problèmes potentiels dans le registre d'amendements avant consolidation complète.
+
+```{r validation}
+# 1. Pas de status_change open-ended (sans valid_to)
+open_status_change <- amendments$attribute |>
+  filter(amendment_type == "status_change", is.na(valid_to))
+
+if (nrow(open_status_change) > 0) {
+  cat("\u26a0\ufe0f status_change open-ended (ne devrait pas exister) :\n")
+  open_status_change |>
+    select(amendment_id, wdpaid, wdpa_name, valid_from) |>
+    print()
+} else {
+  cat("\u2705 Pas de status_change open-ended\n")
+}
+
+# 2. temporary_protection avec date permanente connue doit avoir valid_to
+temp_prot <- amendments$attribute |>
+  filter(amendment_type == "temporary_protection")
+
+if (nrow(temp_prot) > 0) {
+  temp_open <- temp_prot |> filter(is.na(valid_to))
+  temp_closed <- temp_prot |> filter(!is.na(valid_to))
+  cat("\u2705 Protections temporaires :", nrow(temp_prot), "au total\n")
+  cat("   - Closes (désignation permanente obtenue) :", nrow(temp_closed), "\n")
+  cat("   - Ouvertes (encore temporaire) :", nrow(temp_open), "\n")
+}
+
+# 3. Pas de STATUS_YR dans les attributs des status_change
+status_yr_in_change <- amendments$attribute |>
+  filter(amendment_type == "status_change") |>
+  filter(map_lgl(attributes, ~ "STATUS_YR" %in% names(.x %||% list())))
+
+if (nrow(status_yr_in_change) > 0) {
+  cat("\u26a0\ufe0f status_change avec STATUS_YR (à supprimer) :\n")
+  status_yr_in_change |>
+    select(amendment_id, wdpaid) |>
+    print()
+} else {
+  cat("\u2705 Pas de STATUS_YR dans les status_change\n")
+}
+
+# 4. Coherence NODATE / dates : l'annee de l'amendment_id vient de valid_to
+#    (ou de valid_from pour temporary_protection) ; NODATE est legitime des
+#    que l'amendement est open-ended ou non date. Incoherent si NODATE alors
+#    qu'une date de cloture existe.
+nodate_amendments <- amendments$all |>
+  filter(str_detect(amendment_id, "NODATE")) |>
+  filter(!is.na(valid_to) |
+           (amendment_type == "temporary_protection" & !is.na(valid_from)))
+
+if (nrow(nodate_amendments) > 0) {
+  cat("\u26a0\ufe0f Amendements avec NODATE dans l'ID mais dates incoherentes :\n")
+  nodate_amendments |>
+    select(amendment_id, wdpaid, amendment_type, valid_from, valid_to) |>
+    print()
+} else {
+  cat("\u2705 NODATE dans l'ID uniquement pour les amendements ouverts ou non dates\n")
+}
+```
+
+## Validation du registre : entités internationales
+
+Les amendements domestiques malgaches (protection temporaire, changement de
+statut, correction, modification de limites, zonage secondaire) ne doivent pas
+être rattachés à une entité WDPCA internationale, hormis les trois proxys
+explicites documentés dans `data/id/international_wdpa_proxies.csv` (Mandrozo,
+Complexe Tsimembo Manambolomaty, Torotorofotsy). La baseline WDPCA complète
+n'est pas modifiée : cette validation protège uniquement l'affectation des
+amendements nationaux.
+
+```{r registry-international-validation}
+proxy_wdpaids <- read_csv("data/id/international_wdpa_proxies.csv")$WDPAID
+
+intl_amendment_check <- amendments$all |>
+  filter(wdpaid %in% wdpa_mdg$WDPAID) |>
+  left_join(
+    wdpa_mdg |>
+      st_drop_geometry() |>
+      transmute(
+        wdpaid = as.numeric(WDPAID),
+        WDPCA_NAME = NAME,
+        WDPCA_DESIG = DESIG,
+        DESIG_TYPE
+      ),
+    by = "wdpaid"
+  ) |>
+  filter(DESIG_TYPE == "International", !wdpaid %in% proxy_wdpaids)
+
+if (nrow(intl_amendment_check) > 0) {
+  stop(
+    "Domestic amendments attached to unauthorised International WDPCA records:\n",
+    format(
+      intl_amendment_check |>
+        select(
+          amendment_id,
+          amendment_type,
+          wdpaid,
+          WDPCA_NAME,
+          WDPCA_DESIG,
+          DESIG_TYPE
+        )
+    )
+  )
+}
+
+cat(
+  "International-proxy registry validation: OK (",
+  sum(amendments$all$wdpaid %in% proxy_wdpaids),
+  "amendments on the authorised proxies )\n"
+)
+```
+
+## Validation du registre : protections temporaires non refermées
+
+Une protection temporaire sans date de fin masque pour toujours le statut de la baseline WDPCA (voir `generate_timeline()` : la baseline n'est utilisée que dans les intervalles sans amendement actif). Si la WDPCA indique qu'une aire protégée est désignée (`STATUS = "Designated"`) à une année postérieure au début de la protection temporaire, l'absence de date de fin trahit presque toujours un décret de création définitive non rattaché à l'aire (texte absent de CNLEGIS, texte rattaché à une autre aire, texte visant un complexe). Cette validation interrompt la production dans ce cas, sauf pour les exceptions documentées ci-dessous.
+
+```{r registry-open-temporary-validation}
+# Documented exceptions: permanent decree not yet located. None at present.
+# The Ambondrobe case (555697875) is resolved: the CNLEGIS metadata defect on
+# decree 2015-758 (objet wrongly carrying Loky Manambato's title) is corrected
+# in 03_legal_docs.qmd, which also adds decree 2015-759 for Loky Manambato;
+# the integral text and the protectedareas.mg record confirm decree 2015-758
+# (2015-04-28) for Ambondrobe.
+pending_permanent_decree <- character(0)
+
+open_temp_check <- amendments$attribute |>
+  filter(amendment_type == "temporary_protection", is.na(valid_to)) |>
+  group_by(wdpaid) |>
+  summarise(temp_from = max(valid_from, na.rm = TRUE), .groups = "drop") |>
+  inner_join(
+    wdpa_mdg |>
+      st_drop_geometry() |>
+      transmute(
+        wdpaid = as.numeric(WDPAID),
+        WDPCA_NAME = NAME,
+        WDPCA_STATUS = STATUS,
+        WDPCA_STATUS_YR = suppressWarnings(as.numeric(STATUS_YR))
+      ),
+    by = "wdpaid"
+  ) |>
+  filter(
+    WDPCA_STATUS == "Designated",
+    !is.na(WDPCA_STATUS_YR),
+    WDPCA_STATUS_YR >= year(temp_from)
+  )
+
+open_temp_unexpected <- open_temp_check |>
+  filter(!wdpaid %in% pending_permanent_decree)
+
+if (nrow(open_temp_unexpected) > 0) {
+  stop(
+    "Open-ended temporary protection while the WDPCA baseline is Designated ",
+    "(permanent decree missing or mislinked):\n",
+    paste(
+      capture.output(print(as.data.frame(open_temp_unexpected))),
+      collapse = "\n"
+    )
+  )
+}
+
+cat(
+  "Open-ended temporary protection validation: OK (documented pending ",
+  "exceptions present: ",
+  paste(open_temp_check$wdpaid, collapse = ", "), ")\n",
+  sep = ""
+)
+```
+
+## Génération du jeu de données complet
+
+Application à toutes les AP de Madagascar.
+
+```{r generate-all}
+# Get unique WDPAIDs that have amendments
+wdpaids_with_amendments <- unique(amendments$all$wdpaid)
+
+cat("Processing", length(wdpaids_with_amendments), "PAs with amendments...\n")
+
+# Consolidate all. Fail fast: any error for any WDPAID stops the build.
+dynamic_wdpa <- map_dfr(
+  wdpaids_with_amendments,
+  function(wdpaid) {
+    tryCatch(
+      consolidate_pa_states(wdpaid, wdpa_mdg, amendments),
+      error = function(e) {
+        stop(
+          "Consolidation failed for WDPAID ",
+          wdpaid,
+          ": ",
+          conditionMessage(e),
+          call. = FALSE
+        )
+      }
+    )
+  },
+  .progress = TRUE
+)
+
+# Add PAs without amendments (just WDPA baseline)
+wdpaids_without_amendments <- setdiff(wdpa_mdg$WDPAID, wdpaids_with_amendments)
+
+baseline_states <- wdpa_mdg |>
+  filter(WDPAID %in% wdpaids_without_amendments) |>
+  standardize_types() |> # Use standard type conversion
+  mutate(
+    # STATUS_YR = 0 or missing means unreported year: valid_from stays NA
+    valid_from = status_yr_to_date(STATUS_YR),
+    valid_to = as.Date(NA)
+  )
+
+# Unique identifier: WDPAID and exact start date (YYYYMMDD) of the state.
+# Computed outside mutate to avoid R 4.5 format()/prettyNum() interaction
+# issues inside dplyr context
+baseline_states$state_id <- make_state_id(
+  baseline_states$WDPAID,
+  baseline_states$valid_from
+)
+
+baseline_states <- baseline_states |>
+  mutate(
+    zone_type = "external_boundary",
+    zone_name = NA_character_,
+    amendment_source = "WDPA",
+    geometry_source_dataset_id = "WDPA"
+  )
+
+# Combine
+dynamic_wdpa_full <- bind_rows(dynamic_wdpa, baseline_states)
+
+# Fail-fast check: state_id must identify exactly one temporal state
+# (one (WDPAID, valid_from) pair), even when a state contains several zones.
+n_states <- dynamic_wdpa_full |>
+  st_drop_geometry() |>
+  distinct(WDPAID, valid_from) |>
+  nrow()
+n_state_ids <- n_distinct(dynamic_wdpa_full$state_id)
+if (n_state_ids != n_states) {
+  stop(
+    "state_id uniqueness violated: ",
+    n_states,
+    " temporal states but ",
+    n_state_ids,
+    " distinct state_id values"
+  )
+}
+
+# Fail-fast baseline-coverage checks: every WDPAID of the November 2025
+# baseline must be present in the consolidated output (character comparison
+# to avoid numeric/character coercion issues)
+baseline_wdpaids <- sort(unique(as.character(wdpa_mdg$WDPAID)))
+if (length(baseline_wdpaids) != 167L) {
+  stop(
+    "Baseline coverage check failed: the November 2025 baseline contains ",
+    length(baseline_wdpaids),
+    " distinct WDPAIDs, expected 167",
+    call. = FALSE
+  )
+}
+
+output_wdpaids <- unique(as.character(dynamic_wdpa_full$WDPAID))
+missing_baseline_ids <- setdiff(baseline_wdpaids, output_wdpaids)
+if (length(missing_baseline_ids) > 0L) {
+  stop(
+    "Baseline coverage check failed: ",
+    length(missing_baseline_ids),
+    " baseline WDPAIDs are missing from the consolidated dataset: ",
+    paste(missing_baseline_ids, collapse = ", "),
+    call. = FALSE
+  )
+}
+
+# Fail-fast published-snapshot integrity checks for the deposited
+# November 2025 reconstruction. Values updated after:
+# - the recovery of the blanket temporary protection of Ranobe PK 32
+#   (arrêté 18633/2008, 2008-10-17 to 2008-12-02; +1 state);
+# - linking decree 2015-782 to Bemanevika (555697906) and COMATSA Nord
+#   (555697907) (+1 permanent state each, closing their 2013 temporary
+#   protection), and fixing the Ankafobe (555790172) / Angavo (555549450)
+#   mislink (+4 states for Ankafobe: 2008, 2010, 2013, 2018 before its
+#   2021 permanent state; net 0 for Angavo);
+# - correcting the CNLEGIS metadata defect on decree 2015-758 and adding
+#   decree 2015-759 in 03_legal_docs.qmd: Ambondrobe (555697875) gains one
+#   permanent state when its 2013 temporary protection closes (+1 state);
+#   explicit status_change amendments for COMATSA Sud (555697904),
+#   Mahimborondro (555697905) and the CAPAM complex (555697871) replace
+#   their single baseline-fallback states (net 0 each). Values to be
+#   confirmed by the render.
+# Expected values live in data/id/snapshot_expected.csv, the single source of
+# truth shared with the render-time test suite (tests/testthat/test-snapshot.R).
+# Update the CSV after an intentional, documented change of the snapshot.
+snapshot_expected_csv <- readr::read_csv(
+  "data/id/snapshot_expected.csv",
+  col_types = "ci",
+  show_col_types = FALSE
+)
+snapshot_expected <- setNames(snapshot_expected_csv$value, snapshot_expected_csv$metric)
+snapshot_observed <- c(
+  rows = nrow(dynamic_wdpa_full),
+  state_ids = n_distinct(dynamic_wdpa_full$state_id),
+  wdpaids = length(output_wdpaids),
+  baseline_represented = sum(baseline_wdpaids %in% output_wdpaids)
+)
+if (!identical(as.integer(snapshot_expected), as.integer(snapshot_observed))) {
+  stop(
+    "Published-snapshot integrity check failed (expected vs observed):\n",
+    paste0(
+      sprintf(
+        "  %s: expected %d, observed %d",
+        names(snapshot_expected),
+        snapshot_expected,
+        snapshot_observed
+      ),
+      collapse = "\n"
+    ),
+    call. = FALSE
+  )
+}
+
+# Summary
+cat("\nDynamic WDPA generated:\n")
+cat("  Total states:", n_distinct(dynamic_wdpa_full$state_id), "\n")
+cat("  Total zones:", nrow(dynamic_wdpa_full), "\n")
+cat("  PAs with amendments:", length(wdpaids_with_amendments), "\n")
+cat("  PAs baseline only:", length(wdpaids_without_amendments), "\n")
+
+dynamic_wdpa_full |>
+  st_drop_geometry() |>
+  count(amendment_source) |>
+  print()
+```
+
+## Export
+
+Le résultat est un objet sf. Les utilisateurs peuvent l'exporter selon leurs besoins :
+
+```{r export}
+# Save as RDS (preserves R structure)
+saveRDS(dynamic_wdpa_full, "data/dynamic_wdpa.rds")
+
+# Export as GeoPackage (interoperable)
+st_write(dynamic_wdpa_full, "data/dynamic_wdpa.gpkg", delete_dsn = TRUE)
+
+# Export as Parquet (efficient for analysis)
+# Note: Convert to regular tibble with WKT geometry for Parquet compatibility
+dynamic_wdpa_full |>
+  mutate(geometry_wkt = st_as_text(geometry)) |>
+  st_drop_geometry() |>
+  arrow::write_parquet("data/dynamic_wdpa.parquet")
+
+cat("Exported to:\n")
+cat("  - data/dynamic_wdpa.rds\n")
+cat("  - data/dynamic_wdpa.gpkg\n")
+cat("  - data/dynamic_wdpa.parquet (with WKT geometry)\n")
+```
+
+```{r export-validation}
+# Read back the three exported formats and verify row and state identity
+
+check_format_counts <- function(df, label) {
+  n_rows <- nrow(df)
+  n_states <- n_distinct(df$state_id)
+  n_wdpaids <- n_distinct(as.character(df$WDPAID))
+  exp_rows <- snapshot_expected[["rows"]]
+  exp_states <- snapshot_expected[["state_ids"]]
+  exp_wdpaids <- snapshot_expected[["wdpaids"]]
+  if (n_rows != exp_rows || n_states != exp_states || n_wdpaids != exp_wdpaids) {
+    stop(
+      "Export validation failed for ", label, ": ",
+      n_rows, " rows, ", n_states, " distinct state_id, ",
+      n_wdpaids, " distinct WDPAID (expected ",
+      exp_rows, " / ", exp_states, " / ", exp_wdpaids, ")",
+      call. = FALSE
+    )
+  }
+  cat(
+    label, ": OK (", n_rows, " rows, ", n_states,
+    " states, ", n_wdpaids, " WDPAIDs)\n"
+  )
+}
+
+rds_back <- readRDS("data/dynamic_wdpa.rds")
+gpkg_back <- st_read("data/dynamic_wdpa.gpkg", quiet = TRUE)
+parquet_back <- arrow::read_parquet("data/dynamic_wdpa.parquet")
+
+check_format_counts(rds_back, "RDS")
+check_format_counts(gpkg_back, "GeoPackage")
+check_format_counts(parquet_back, "Parquet")
+
+# Deterministic row key compared across formats (state identity only;
+# geometry byte representations are not compared)
+key_fields <- c(
+  "state_id", "WDPAID", "valid_from", "valid_to", "zone_type", "zone_name"
+)
+
+key_string <- function(x) {
+  if (inherits(x, "POSIXt")) x <- as.Date(x)
+  x <- as.character(x)
+  x[is.na(x)] <- "<NA>"
+  x
+}
+
+format_keys <- function(df) {
+  if (inherits(df, "sf")) df <- st_drop_geometry(df)
+  cols <- lapply(key_fields, function(f) key_string(df[[f]]))
+  sort(do.call(paste, c(cols, sep = "\u001f")))
+}
+
+keys_by_format <- list(
+  RDS = format_keys(rds_back),
+  GeoPackage = format_keys(gpkg_back),
+  Parquet = format_keys(parquet_back)
+)
+
+if (!identical(keys_by_format$RDS, keys_by_format$GeoPackage) ||
+    !identical(keys_by_format$RDS, keys_by_format$Parquet)) {
+  stop(
+    "Cross-format key comparison failed:\n",
+    sprintf(
+      "  %d row keys in RDS, %d in GeoPackage, %d in Parquet\n",
+      length(keys_by_format$RDS),
+      length(keys_by_format$GeoPackage),
+      length(keys_by_format$Parquet)
+    ),
+    "  Only in RDS: ",
+    paste(head(setdiff(keys_by_format$RDS, keys_by_format$GeoPackage)), collapse = " ; "),
+    "\n  Only in GeoPackage: ",
+    paste(head(setdiff(keys_by_format$GeoPackage, keys_by_format$RDS)), collapse = " ; "),
+    "\n  Only in Parquet: ",
+    paste(head(setdiff(keys_by_format$Parquet, keys_by_format$RDS)), collapse = " ; "),
+    call. = FALSE
+  )
+}
+
+cat(
+  "Cross-format key comparison: OK (",
+  length(keys_by_format$RDS),
+  " identical row keys across RDS, GeoPackage and Parquet)\n"
+)
+```
+
+## Tests unitaires au rendu
+
+Le jeu consolidé est vérifié par la suite de tests `tests/testthat/` : cohérence des intervalles d'états, règle d'héritage UICN des états temporaires, identité des sites mandataires internationaux, intégrité référentielle croisée avec le registre d'amendements et le corpus juridique, trajectoires épinglées des sites corrigés en décembre 2026, et concordance des trois formats d'export. Tout échec interrompt le rendu.
+
+```{r tests-timeline}
+# Render-time unit tests for the consolidated dataset (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("timeline")
+```
+
+```{r tests-snapshot}
+# Render-time unit tests for the published-snapshot counts (see tests/testthat/).
+source("tests/testthat/helper-tests.R")
+run_stage_tests("snapshot")
+```
+
+## Exemples de chronologies
+
+Affichage des chronologies pour quelques cas intéressants :
+
+```{r example-timelines}
+# Status change example
+print_timeline(1299, dynamic_wdpa_full) # Ankarafantsika (RNI to PN)
+
+# Boundary modification example
+print_timeline(10634, dynamic_wdpa_full) # Beza Mahafaly
+
+# Complex case (multiple amendments)
+print_timeline(2307, dynamic_wdpa_full) # Zahamena
+```

@@ -60,7 +60,7 @@ modification_decision_names <- modification_decisions |>
 modification_decision_names
 ```
 
-Nous identifions ainsi `r length(modification_decision_names)`  aires protégées pour lesquelles au moins une décision légale mentionne explicitement une modification.
+Nous identifions ainsi `r if (exists("modification_decision_names")) length(modification_decision_names) else "XX"`  aires protégées pour lesquelles au moins une décision légale mentionne explicitement une modification.
 
 Pour chaque décision légale identifiée comme potentiellement modificative, nous adoptons la logique suivante. Nous utilisons l'application interactive (Shiny) disponible dans @sec-visual-verif. Nous observons la date et le contenu des décisions qui la concernent. Si les textes légaux indiquent bien une modification de périmètre, on passe en revue les données disponibles, afin d'identifier la source la plus crédible qui représente le périmètre précédent.
 

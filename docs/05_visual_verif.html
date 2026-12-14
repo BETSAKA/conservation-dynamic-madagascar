@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
-
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr">
+<head>
+<link rel="alternate" hreflang="fr" href="/05_visual_verif.html" />
+<link rel="alternate" hreflang="en" href="/en/05_visual_verif.en.html" />
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
 <meta name="generator" content="quarto-1.9.37">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
-
-<title>5&nbsp; Visualisation interactive – Aires protégées de Madagascar : modèle de données dynamique</title>
+<title>5  Visualisation interactive – Aires protégées de Madagascar : modèle de données dynamique</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -24,26 +24,12 @@ ul.task-list li input[type="checkbox"] {
   vertical-align: middle;
 }
 </style>
-
-
-<script src="site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="site_libs/quarto-nav/headroom.min.js"></script>
-<script src="site_libs/clipboard/clipboard.min.js"></script>
-<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="site_libs/quarto-search/fuse.min.js"></script>
-<script src="site_libs/quarto-search/quarto-search.js"></script>
-<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-nav/quarto-nav.js"></script><script src="site_libs/quarto-nav/headroom.min.js"></script><script src="site_libs/clipboard/clipboard.min.js"></script><script src="site_libs/quarto-search/autocomplete.umd.js"></script><script src="site_libs/quarto-search/fuse.min.js"></script><script src="site_libs/quarto-search/quarto-search.js"></script><meta name="quarto:offset" content="./">
 <link href="./06_subdivisions.html" rel="next">
 <link href="./04_combination.html" rel="prev">
-<script src="site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="site_libs/quarto-html/popper.min.js"></script>
-<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="site_libs/quarto-html/anchor.min.js"></script>
-<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script><script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script><script src="site_libs/quarto-html/popper.min.js"></script><script src="site_libs/quarto-html/tippy.umd.min.js"></script><script src="site_libs/quarto-html/anchor.min.js"></script><link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script><link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-9e3e5b9121e68b3f077afb32f2c64d95.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
@@ -72,33 +58,26 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Recherche"
   }
 }</script>
-
-
 </head>
-
 <body class="nav-sidebar floating quarto-light">
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav">
-    <div class="container-fluid d-flex">
+  <header id="quarto-header" class="headroom fixed-top"><nav class="quarto-secondary-nav"><div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./04_combination.html">Consolidation et validation</a></li><li class="breadcrumb-item"><a href="./05_visual_verif.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Visualisation interactive</span></a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb">
+<li class="breadcrumb-item"><a href="./04_combination.html">Consolidation et validation</a></li>
+<li class="breadcrumb-item"><a href="./05_visual_verif.html"><span class="chapter-number">5</span>  <span class="chapter-title">Visualisation interactive</span></a></li>
+</ol></nav><a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Recherche" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
       </button>
     </div>
-  </nav>
-</header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full">
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
-    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto"><div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Aires protégées de Madagascar : modèle de données dynamique</a> 
         <div class="sidebar-tools-main">
@@ -111,9 +90,12 @@ ul.task-list li input[type="checkbox"] {
         <div id="quarto-search" class="" title="Recherche"></div>
         </div>
         </div>
-    <div class="sidebar-menu-container"> 
+    <div class="dropdown" id="languages-links-parent">
+<button class="btn btn-primary dropdown-toggle babelquarto-languages-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="languages-button"><i class="bi bi-globe2"></i> Français</button><ul class="dropdown-menu" id="languages-links"><li><a class="dropdown-item" href="/en/05_visual_verif.en.html" id="language-link-en">English</a></li></ul>
+</div>
+<div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./index.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Introduction</span></a>
@@ -127,27 +109,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./01_sapm_data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Harmonisation des données SAPM</span></span></a>
+ <span class="menu-text"><span class="chapter-number">1</span>  <span class="chapter-title">Harmonisation des données SAPM</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./02_wdpa_data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Harmonisation des données WDPA historiques</span></span></a>
+ <span class="menu-text"><span class="chapter-number">2</span>  <span class="chapter-title">Harmonisation des données WDPA historiques</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./03_legal_docs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Création d’une base réglementaire à partir de CNLEGIS</span></span></a>
+ <span class="menu-text"><span class="chapter-number">3</span>  <span class="chapter-title">Création d’une base réglementaire à partir de CNLEGIS</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
@@ -156,27 +138,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./04_combination.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Consolidation et appariement des sources</span></span></a>
+ <span class="menu-text"><span class="chapter-number">4</span>  <span class="chapter-title">Consolidation et appariement des sources</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./05_visual_verif.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Visualisation interactive</span></span></a>
+ <span class="menu-text"><span class="chapter-number">5</span>  <span class="chapter-title">Visualisation interactive</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./06_subdivisions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Validation des données de subdivision</span></span></a>
+ <span class="menu-text"><span class="chapter-number">6</span>  <span class="chapter-title">Validation des données de subdivision</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
@@ -185,27 +167,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./07_curation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Revue et validation cas par cas</span></span></a>
+ <span class="menu-text"><span class="chapter-number">7</span>  <span class="chapter-title">Revue et validation cas par cas</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./08_yaml_registry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Registre des amendements YAML</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>  <span class="chapter-title">Registre des amendements YAML</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./09_consolidation_rules.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">CAR - Règles de consolidation et d’audit</span></span></a>
+ <span class="menu-text"><span class="chapter-number">9</span>  <span class="chapter-title">CAR - Règles de consolidation et d’audit</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./10_references.html" class="sidebar-item-text sidebar-link">
@@ -213,27 +195,24 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
     </ul>
-    </div>
-</nav>
-<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">Table des matières</h2>
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">Table des matières</h2>
    
   <ul>
-  <li><a href="#fonctionnalités" id="toc-fonctionnalités" class="nav-link active" data-scroll-target="#fonctionnalités"><span class="header-section-number">5.1</span> Fonctionnalités</a></li>
-  <li><a href="#accès-en-ligne" id="toc-accès-en-ligne" class="nav-link" data-scroll-target="#accès-en-ligne"><span class="header-section-number">5.2</span> Accès en ligne</a></li>
+<li><a href="#fonctionnalit%C3%A9s" id="toc-fonctionnalités" class="nav-link active" data-scroll-target="#fonctionnalités"><span class="header-section-number">5.1</span> Fonctionnalités</a></li>
+  <li><a href="#acc%C3%A8s-en-ligne" id="toc-accès-en-ligne" class="nav-link" data-scroll-target="#accès-en-ligne"><span class="header-section-number">5.2</span> Accès en ligne</a></li>
   <li><a href="#code-source" id="toc-code-source" class="nav-link" data-scroll-target="#code-source"><span class="header-section-number">5.3</span> Code source</a></li>
-  </ul>
-</nav>
-    </div>
+  </ul></nav>
+</div>
 <!-- main -->
-<main class="content column-body" id="quarto-document-content">
-
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./04_combination.html">Consolidation et validation</a></li><li class="breadcrumb-item"><a href="./05_visual_verif.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Visualisation interactive</span></a></li></ol></nav>
-<div class="quarto-title">
-<h1 class="title"><span id="sec-visual-verif" class="quarto-section-identifier"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Visualisation interactive</span></span></h1>
+<main class="content column-body" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb">
+<li class="breadcrumb-item"><a href="./04_combination.html">Consolidation et validation</a></li>
+<li class="breadcrumb-item"><a href="./05_visual_verif.html"><span class="chapter-number">5</span>  <span class="chapter-title">Visualisation interactive</span></a></li>
+</ol></nav><div class="quarto-title">
+<h1 class="title"><span id="sec-visual-verif" class="quarto-section-identifier"><span class="chapter-number">5</span>  <span class="chapter-title">Visualisation interactive</span></span></h1>
 </div>
 
 
@@ -247,45 +226,48 @@ ul.task-list li input[type="checkbox"] {
   
 
 
-</header>
-
-
-<p>Une application Shiny interactive permet d’explorer les données consolidées des aires protégées de Madagascar. Elle croise les informations spatiales issues de multiples sources (SAPM, WDPA, CNLEGIS) et facilite la validation visuelle des appariements.</p>
-<section id="fonctionnalités" class="level2" data-number="5.1">
-<h2 data-number="5.1" class="anchored" data-anchor-id="fonctionnalités"><span class="header-section-number">5.1</span> Fonctionnalités</h2>
+</header><p>Une application Shiny interactive permet d’explorer les données consolidées des aires protégées de Madagascar. Elle croise les informations spatiales issues de multiples sources (SAPM, WDPA, CNLEGIS) et facilite la validation visuelle des appariements.</p>
+<section id="fonctionnalités" class="level2" data-number="5.1"><h2 data-number="5.1" class="anchored" data-anchor-id="fonctionnalités">
+<span class="header-section-number">5.1</span> Fonctionnalités</h2>
 <p>L’application permet :</p>
 <ul>
-<li><strong>Sélection par catégorie</strong> : Filtrer les aires protégées selon leur présence dans WDPA et/ou d’autres sources</li>
-<li><strong>Visualisation de la présence</strong> : Graphique montrant dans quels jeux de données chaque AP apparaît</li>
-<li><strong>Informations consolidées</strong> : Tableau récapitulatif avec désignations, statuts, dates, identifiants</li>
-<li><strong>Textes CNLEGIS</strong> : Accès direct aux décrets et arrêtés associés à chaque aire protégée</li>
-<li><strong>Carte interactive</strong> : Superposition des géométries provenant de différentes sources et périodes</li>
-</ul>
-</section>
-<section id="accès-en-ligne" class="level2" data-number="5.2">
-<h2 data-number="5.2" class="anchored" data-anchor-id="accès-en-ligne"><span class="header-section-number">5.2</span> Accès en ligne</h2>
+<li>
+<strong>Sélection par catégorie</strong> : Filtrer les aires protégées selon leur présence dans WDPA et/ou d’autres sources</li>
+<li>
+<strong>Visualisation de la présence</strong> : Graphique montrant dans quels jeux de données chaque AP apparaît</li>
+<li>
+<strong>Informations consolidées</strong> : Tableau récapitulatif avec désignations, statuts, dates, identifiants</li>
+<li>
+<strong>Textes CNLEGIS</strong> : Accès direct aux décrets et arrêtés associés à chaque aire protégée</li>
+<li>
+<strong>Carte interactive</strong> : Superposition des géométries provenant de différentes sources et périodes</li>
+</ul></section><section id="accès-en-ligne" class="level2" data-number="5.2"><h2 data-number="5.2" class="anchored" data-anchor-id="accès-en-ligne">
+<span class="header-section-number">5.2</span> Accès en ligne</h2>
 <p>L’application est déployée sur connect.posit.cloud, consultable ci-dessous et accessible à l’adresse suivante : https://fbedecarrats-conservation-madascar-dashboard.share.connect.posit.cloud/</p>
 <div class="iframe-container">
 <iframe src="https://fbedecarrats-conservation-madascar-dashboard.share.connect.posit.cloud/" width="100%" height="800px" frameborder="0" allowfullscreen="">
 </iframe>
 </div>
-</section>
-<section id="code-source" class="level2" data-number="5.3">
-<h2 data-number="5.3" class="anchored" data-anchor-id="code-source"><span class="header-section-number">5.3</span> Code source</h2>
+</section><section id="code-source" class="level2" data-number="5.3"><h2 data-number="5.3" class="anchored" data-anchor-id="code-source">
+<span class="header-section-number">5.3</span> Code source</h2>
 <p>Le code source de l’application est disponible dans le dossier <code>shiny_app/</code> du dépôt. Pour l’exécuter localement ou la déployer :</p>
 <ol type="1">
-<li><strong>Générer les données</strong> : Exécuter les chapitres 02, 03 et 04 pour produire les fichiers nécessaires</li>
-<li><strong>Copier les données</strong> : Placer les fichiers <code>.rds</code> et <code>.parquet</code> dans <code>shiny_app/data/</code></li>
-<li><strong>Lancer localement</strong> : <code>shiny::runApp("shiny_app")</code></li>
-<li><strong>Déployer</strong> : Suivre les instructions dans <code>shiny_app/README.md</code></li>
+<li>
+<strong>Générer les données</strong> : Exécuter les chapitres 02, 03 et 04 pour produire les fichiers nécessaires</li>
+<li>
+<strong>Copier les données</strong> : Placer les fichiers <code>.rds</code> et <code>.parquet</code> dans <code>shiny_app/data/</code>
+</li>
+<li>
+<strong>Lancer localement</strong> : <code>shiny::runApp("shiny_app")</code>
+</li>
+<li>
+<strong>Déployer</strong> : Suivre les instructions dans <code>shiny_app/README.md</code>
+</li>
 </ol>
 <p>Voir le <a href="https://github.com/BETSAKA/conservation-dynamic-madagascar/tree/main/shiny_app">dépôt GitHub</a> pour plus de détails.</p>
 
 
-</section>
-
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";
     const anchorJS = new window.AnchorJS();
@@ -684,16 +666,14 @@ ul.task-list li input[type="checkbox"] {
       }
     }
   });
-  </script>
-<nav class="page-navigation column-body">
-  <div class="nav-page nav-page-previous">
+  </script><nav class="page-navigation column-body"><div class="nav-page nav-page-previous">
       <a href="./04_combination.html" class="pagination-link" aria-label="Consolidation et appariement des sources">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Consolidation et appariement des sources</span></span>
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>  <span class="chapter-title">Consolidation et appariement des sources</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
       <a href="./06_subdivisions.html" class="pagination-link" aria-label="Validation des données de subdivision">
-        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Validation des données de subdivision</span></span> <i class="bi bi-arrow-right-short"></i>
+        <span class="nav-page-text"><span class="chapter-number">6</span>  <span class="chapter-title">Validation des données de subdivision</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
@@ -702,4 +682,5 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-</body></html>
+</body>
+</html>

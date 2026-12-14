@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
-
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr">
+<head>
+<link rel="alternate" hreflang="fr" href="/index.html" />
+<link rel="alternate" hreflang="en" href="/en/index.en.html" />
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
 <meta name="generator" content="quarto-1.9.37">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
 <meta name="author" content="Florent Bédécarrats, Seheno Ramanantsoa, Ollier D. Andrianambinina">
-
 <title>Aires protégées de Madagascar : modèle de données dynamique</title>
 <style>
 /* Default styles provided by pandoc.
@@ -25,25 +25,11 @@ ul.task-list li input[type="checkbox"] {
   vertical-align: middle;
 }
 </style>
-
-
-<script src="site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="site_libs/quarto-nav/headroom.min.js"></script>
-<script src="site_libs/clipboard/clipboard.min.js"></script>
-<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="site_libs/quarto-search/fuse.min.js"></script>
-<script src="site_libs/quarto-search/quarto-search.js"></script>
-<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-nav/quarto-nav.js"></script><script src="site_libs/quarto-nav/headroom.min.js"></script><script src="site_libs/clipboard/clipboard.min.js"></script><script src="site_libs/quarto-search/autocomplete.umd.js"></script><script src="site_libs/quarto-search/fuse.min.js"></script><script src="site_libs/quarto-search/quarto-search.js"></script><meta name="quarto:offset" content="./">
 <link href="./01_sapm_data.html" rel="next">
-<script src="site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="site_libs/quarto-html/popper.min.js"></script>
-<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="site_libs/quarto-html/anchor.min.js"></script>
-<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script><script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script><script src="site_libs/quarto-html/popper.min.js"></script><script src="site_libs/quarto-html/tippy.umd.min.js"></script><script src="site_libs/quarto-html/anchor.min.js"></script><link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script><link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-9e3e5b9121e68b3f077afb32f2c64d95.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
@@ -72,33 +58,23 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Recherche"
   }
 }</script>
-
-
 </head>
-
 <body class="nav-sidebar floating quarto-light">
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav">
-    <div class="container-fluid d-flex">
+  <header id="quarto-header" class="headroom fixed-top"><nav class="quarto-secondary-nav"><div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./index.html">Introduction</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./index.html">Introduction</a></li></ol></nav><a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Recherche" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
       </button>
     </div>
-  </nav>
-</header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
-    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto"><div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Aires protégées de Madagascar : modèle de données dynamique</a> 
         <div class="sidebar-tools-main">
@@ -111,9 +87,12 @@ ul.task-list li input[type="checkbox"] {
         <div id="quarto-search" class="" title="Recherche"></div>
         </div>
         </div>
-    <div class="sidebar-menu-container"> 
+    <div class="dropdown" id="languages-links-parent">
+<button class="btn btn-primary dropdown-toggle babelquarto-languages-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="languages-button"><i class="bi bi-globe2"></i> Français</button><ul class="dropdown-menu" id="languages-links"><li><a class="dropdown-item" href="/en/index.en.html" id="language-link-en">English</a></li></ul>
+</div>
+<div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./index.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">Introduction</span></a>
@@ -127,27 +106,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./01_sapm_data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Harmonisation des données SAPM</span></span></a>
+ <span class="menu-text"><span class="chapter-number">1</span>  <span class="chapter-title">Harmonisation des données SAPM</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./02_wdpa_data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Harmonisation des données WDPA historiques</span></span></a>
+ <span class="menu-text"><span class="chapter-number">2</span>  <span class="chapter-title">Harmonisation des données WDPA historiques</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./03_legal_docs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Création d’une base réglementaire à partir de CNLEGIS</span></span></a>
+ <span class="menu-text"><span class="chapter-number">3</span>  <span class="chapter-title">Création d’une base réglementaire à partir de CNLEGIS</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
@@ -156,27 +135,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./04_combination.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Consolidation et appariement des sources</span></span></a>
+ <span class="menu-text"><span class="chapter-number">4</span>  <span class="chapter-title">Consolidation et appariement des sources</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./05_visual_verif.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Visualisation interactive</span></span></a>
+ <span class="menu-text"><span class="chapter-number">5</span>  <span class="chapter-title">Visualisation interactive</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./06_subdivisions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Validation des données de subdivision</span></span></a>
+ <span class="menu-text"><span class="chapter-number">6</span>  <span class="chapter-title">Validation des données de subdivision</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
@@ -185,27 +164,27 @@ ul.task-list li input[type="checkbox"] {
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./07_curation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Revue et validation cas par cas</span></span></a>
+ <span class="menu-text"><span class="chapter-number">7</span>  <span class="chapter-title">Revue et validation cas par cas</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./08_yaml_registry.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Registre des amendements YAML</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>  <span class="chapter-title">Registre des amendements YAML</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./09_consolidation_rules.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">CAR - Règles de consolidation et d’audit</span></span></a>
+ <span class="menu-text"><span class="chapter-number">9</span>  <span class="chapter-title">CAR - Règles de consolidation et d’audit</span></span></a>
   </div>
 </li>
       </ul>
-  </li>
+</li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./10_references.html" class="sidebar-item-text sidebar-link">
@@ -213,48 +192,50 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </li>
     </ul>
-    </div>
-</nav>
-<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">Table des matières</h2>
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">Table des matières</h2>
    
   <ul>
-  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a>
+<li>
+<a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a>
   <ul class="collapse">
-  <li><a href="#résumé" id="toc-résumé" class="nav-link" data-scroll-target="#résumé">Résumé</a></li>
-  <li><a href="#contexte-et-enjeux" id="toc-contexte-et-enjeux" class="nav-link" data-scroll-target="#contexte-et-enjeux">Contexte et enjeux</a>
+<li><a href="#r%C3%A9sum%C3%A9" id="toc-résumé" class="nav-link" data-scroll-target="#résumé">Résumé</a></li>
+  <li>
+<a href="#contexte-et-enjeux" id="toc-contexte-et-enjeux" class="nav-link" data-scroll-target="#contexte-et-enjeux">Contexte et enjeux</a>
   <ul class="collapse">
-  <li><a href="#importance-des-données-ouvertes" id="toc-importance-des-données-ouvertes" class="nav-link" data-scroll-target="#importance-des-données-ouvertes">Importance des données ouvertes</a></li>
+<li><a href="#importance-des-donn%C3%A9es-ouvertes" id="toc-importance-des-données-ouvertes" class="nav-link" data-scroll-target="#importance-des-données-ouvertes">Importance des données ouvertes</a></li>
   <li><a href="#limites-des-approches-actuelles" id="toc-limites-des-approches-actuelles" class="nav-link" data-scroll-target="#limites-des-approches-actuelles">Limites des approches actuelles</a></li>
-  </ul></li>
-  <li><a href="#architecture-du-modèle-de-données" id="toc-architecture-du-modèle-de-données" class="nav-link" data-scroll-target="#architecture-du-modèle-de-données">Architecture du modèle de données</a>
+  </ul>
+</li>
+  <li>
+<a href="#architecture-du-mod%C3%A8le-de-donn%C3%A9es" id="toc-architecture-du-modèle-de-données" class="nav-link" data-scroll-target="#architecture-du-modèle-de-données">Architecture du modèle de données</a>
   <ul class="collapse">
-  <li><a href="#principe-de-fonctionnement" id="toc-principe-de-fonctionnement" class="nav-link" data-scroll-target="#principe-de-fonctionnement">Principe de fonctionnement</a></li>
-  <li><a href="#composantes-du-système" id="toc-composantes-du-système" class="nav-link" data-scroll-target="#composantes-du-système">Composantes du système</a></li>
+<li><a href="#principe-de-fonctionnement" id="toc-principe-de-fonctionnement" class="nav-link" data-scroll-target="#principe-de-fonctionnement">Principe de fonctionnement</a></li>
+  <li><a href="#composantes-du-syst%C3%A8me" id="toc-composantes-du-système" class="nav-link" data-scroll-target="#composantes-du-système">Composantes du système</a></li>
   <li><a href="#format-de-sortie" id="toc-format-de-sortie" class="nav-link" data-scroll-target="#format-de-sortie">Format de sortie</a></li>
-  </ul></li>
-  <li><a href="#méthodologie" id="toc-méthodologie" class="nav-link" data-scroll-target="#méthodologie">Méthodologie</a></li>
+  </ul>
+</li>
+  <li><a href="#m%C3%A9thodologie" id="toc-méthodologie" class="nav-link" data-scroll-target="#méthodologie">Méthodologie</a></li>
   <li><a href="#guide-de-lecture" id="toc-guide-de-lecture" class="nav-link" data-scroll-target="#guide-de-lecture">Guide de lecture</a></li>
-  <li><a href="#données-et-reproductibilité" id="toc-données-et-reproductibilité" class="nav-link" data-scroll-target="#données-et-reproductibilité">Données et reproductibilité</a></li>
-  <li><a href="#cas-dusage" id="toc-cas-dusage" class="nav-link" data-scroll-target="#cas-dusage">Cas d’usage</a>
+  <li><a href="#donn%C3%A9es-et-reproductibilit%C3%A9" id="toc-données-et-reproductibilité" class="nav-link" data-scroll-target="#données-et-reproductibilité">Données et reproductibilité</a></li>
+  <li>
+<a href="#cas-dusage" id="toc-cas-dusage" class="nav-link" data-scroll-target="#cas-dusage">Cas d’usage</a>
   <ul class="collapse">
-  <li><a href="#fiabiliser-et-enrichir-wdpa" id="toc-fiabiliser-et-enrichir-wdpa" class="nav-link" data-scroll-target="#fiabiliser-et-enrichir-wdpa">Fiabiliser et enrichir WDPA</a></li>
+<li><a href="#fiabiliser-et-enrichir-wdpa" id="toc-fiabiliser-et-enrichir-wdpa" class="nav-link" data-scroll-target="#fiabiliser-et-enrichir-wdpa">Fiabiliser et enrichir WDPA</a></li>
   <li><a href="#analyses-temporelles-robustes" id="toc-analyses-temporelles-robustes" class="nav-link" data-scroll-target="#analyses-temporelles-robustes">Analyses temporelles robustes</a></li>
   <li><a href="#gouvernance-et-transparence" id="toc-gouvernance-et-transparence" class="nav-link" data-scroll-target="#gouvernance-et-transparence">Gouvernance et transparence</a></li>
-  </ul></li>
-  <li><a href="#perspectives" id="toc-perspectives" class="nav-link" data-scroll-target="#perspectives">Perspectives</a></li>
-  </ul></li>
   </ul>
-</nav>
-    </div>
+</li>
+  <li><a href="#perspectives" id="toc-perspectives" class="nav-link" data-scroll-target="#perspectives">Perspectives</a></li>
+  </ul>
+</li>
+  </ul></nav>
+</div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
-
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
 <h1 class="title">Aires protégées de Madagascar : modèle de données dynamique</h1>
 <p class="subtitle lead">Documentation méthodologique (2000-2025)</p>
 </div>
@@ -273,7 +254,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Dernière mise à jour</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">12 décembre 2026</p>
+      <p class="date">14 décembre 2026</p>
     </div>
   </div>
   
@@ -282,42 +263,25 @@ ul.task-list li input[type="checkbox"] {
   
 
 
-</header>
-
-
-<section id="introduction" class="level1 unnumbered">
-<h1 class="unnumbered">Introduction</h1>
-<section id="résumé" class="level2">
-<h2 class="anchored" data-anchor-id="résumé">Résumé</h2>
+</header><section id="introduction" class="level1 unnumbered"><h1 class="unnumbered">Introduction</h1>
+<section id="résumé" class="level2"><h2 class="anchored" data-anchor-id="résumé">Résumé</h2>
 <p>Les données spatiales sur les aires protégées sont essentielles pour les études de conservation. Cependant, les bases existantes se limitent souvent aux frontières actuelles, ignorant les évolutions historiques. Cette lacune engendre des biais dans l’analyse de leur impact environnemental et social. Dans ce projet, nous proposons un modèle de données dynamique documentant l’évolution des aires protégées à Madagascar de 2000 à 2024. Ce modèle inclut chaque état successif avec ses périodes de validité, fournissant une base analytique plus robuste. Les données seront publiées en accès libre pour favoriser leur utilisation par la communauté scientifique et les opérationnels.</p>
-</section>
-<section id="contexte-et-enjeux" class="level2">
-<h2 class="anchored" data-anchor-id="contexte-et-enjeux">Contexte et enjeux</h2>
-<section id="importance-des-données-ouvertes" class="level3">
-<h3 class="anchored" data-anchor-id="importance-des-données-ouvertes">Importance des données ouvertes</h3>
+</section><section id="contexte-et-enjeux" class="level2"><h2 class="anchored" data-anchor-id="contexte-et-enjeux">Contexte et enjeux</h2>
+<section id="importance-des-données-ouvertes" class="level3"><h3 class="anchored" data-anchor-id="importance-des-données-ouvertes">Importance des données ouvertes</h3>
 <p>Madagascar, confronté à une extrême pauvreté, dispose de ressources limitées pour gérer ses données administratives, notamment dans le domaine de la conservation. Par exemple, les données relatives à la conservation à Madagascar ont longtemps été rendues accessibles sur le portail “Redbioma”, mais ce dernier est aujourd’hui hors ligne et les jeux de données qu’il contenait sont introuvables. La mise à disposition de données sur un portail open data pérenne adossé à des procédures d’archivage renforce leur accessibilité, transparence, reproductibilité, et surtout leur persistance.</p>
-</section>
-<section id="limites-des-approches-actuelles" class="level3">
-<h3 class="anchored" data-anchor-id="limites-des-approches-actuelles">Limites des approches actuelles</h3>
+</section><section id="limites-des-approches-actuelles" class="level3"><h3 class="anchored" data-anchor-id="limites-des-approches-actuelles">Limites des approches actuelles</h3>
 <p>Les bases de données nationales et internationales incluent généralement les caractéristiques actuelles des aires protégées sans tenir compte des modifications passées. Cette approche statique entraîne des pertes d’informations et des biais dans l’évaluation des impacts ou l’étude des dynamiques historiques, notamment dans le contexte des changements de limites (“degazetting”).</p>
-</section>
-</section>
-<section id="architecture-du-modèle-de-données" class="level2">
-<h2 class="anchored" data-anchor-id="architecture-du-modèle-de-données">Architecture du modèle de données</h2>
+</section></section><section id="architecture-du-modèle-de-données" class="level2"><h2 class="anchored" data-anchor-id="architecture-du-modèle-de-données">Architecture du modèle de données</h2>
 <p>Le jeu de données constitue une <strong>extension temporellement explicite de la WDPA</strong>. Il intègre, lorsque ces informations sont disponibles, l’historique juridique, les évolutions spatiales et le zonage secondaire des aires protégées. La WDPA fournit l’état courant de référence de chaque entité, mais cet état est modélisé comme un segment particulier au sein d’une trajectoire spatio-temporelle plus longue, caractérisée par des changements de statut légal, de limites géographiques et d’organisation interne.</p>
 <p>Pour chaque WDPAID, la base reconstruit une <strong>série d’états successifs</strong>, chacun associé à une période de validité explicite (<code>valid_from</code> - <code>valid_to</code>), en mobilisant des sources juridiques et spatiales datées, tout en conservant une compatibilité complète avec le schéma WDPA lorsque ces informations ne sont pas disponibles.</p>
-<section id="principe-de-fonctionnement" class="level3">
-<h3 class="anchored" data-anchor-id="principe-de-fonctionnement">Principe de fonctionnement</h3>
+<section id="principe-de-fonctionnement" class="level3"><h3 class="anchored" data-anchor-id="principe-de-fonctionnement">Principe de fonctionnement</h3>
 <p>Le modèle repose sur un <strong>mécanisme de complétion par défaut combiné à des règles de précédence explicites et déterministes</strong> :</p>
 <ol type="1">
 <li><p><strong>État par défaut (WDPA baseline)</strong> : En l’absence de sources alternatives, les attributs et la géométrie issus de la WDPA génèrent un état unique dont la validité débute à partir de <code>STATUS_YR</code> et s’étend jusqu’à la date de référence de la version WDPA utilisée.</p></li>
 <li><p><strong>Segmentation temporelle</strong> : Lorsque des décisions juridiques antérieures, des périmètres historiques ou des dispositifs de zonage secondaires sont identifiés, la chronologie est segmentée en plusieurs intervalles de validité qui ne se chevauchent pas.</p></li>
 <li><p><strong>Héritage et compléments</strong> : Les états antérieurs héritent par défaut des attributs WDPA, sauf lorsque des textes réglementaires, des délimitations datées ou des documents de zonage spécifient explicitement des différences (statut de protection temporaire, limites alternatives, changements de gouvernance, organisation interne distincte).</p></li>
 <li><p><strong>Modèle de zones</strong> : Les limites externes sont traitées comme un type de zone spécifique (<code>external_boundary</code>), permettant de représenter simultanément les contours extérieurs et les subdivisions secondaires (zones noyaux, zones tampons) dans une logique spatiale unifiée.</p></li>
-</ol>
-</section>
-<section id="composantes-du-système" class="level3">
-<h3 class="anchored" data-anchor-id="composantes-du-système">Composantes du système</h3>
+</ol></section><section id="composantes-du-système" class="level3"><h3 class="anchored" data-anchor-id="composantes-du-système">Composantes du système</h3>
 <p>Le système ne remplace pas la WDPA mais la complète par trois composantes :</p>
 <p><strong>1. Registre d’amendements YAML</strong> (coeur du système)<br>
 Les modifications apportées à WDPDA sont stockées sous forme de fichiers YAML. Nous avons choisi cette forme car c’est celle qui semble la plus facile à lire et amender manuellement. Ce format peut en outre être versionnén afin que chaque modification soit tracée (dates, sources légales, types d’amendements). Les géométries associées sont stockées en GeoJSON. Ce registre constitue la référence centrale pour toutes les corrections et informations temporelles qui sont ensuite transposées.</p>
@@ -327,38 +291,37 @@ Ensemble transparent de règles de consolidation, exprimées sous forme de code 
 <p><strong>3. Tables de travail SAT/FAT (optionnelles)</strong><br>
 Pour faciliter la curation dans R, deux tables de travail sont utilisées durant la phase de documentation : - <strong>SAT</strong> (Spatial Amendment Table) : table sf pour manipuler les géométries - <strong>FAT</strong> (Feature Attribute Table) : tibble pour gérer les attributs</p>
 <p>Ces tables sont ensuite exportées vers le registre YAML, qui devient la référence unique. SAT/FAT ne sont donc que des outils de travail temporaires.</p>
-</section>
-<section id="format-de-sortie" class="level3">
-<h3 class="anchored" data-anchor-id="format-de-sortie">Format de sortie</h3>
+</section><section id="format-de-sortie" class="level3"><h3 class="anchored" data-anchor-id="format-de-sortie">Format de sortie</h3>
 <p>Le résultat final est une table d’états temporels en format long :</p>
 <pre><code>state_id | WDPAID | valid_from | valid_to | zone_type | zone_name | geometry | [attributs WDPA] | amendment_source</code></pre>
 <p>Chaque ligne représente <strong>une zone dans un état temporel</strong>. Une aire protégée avec changements de limites et zonage secondaire aura plusieurs lignes par période.</p>
 <p>Formats d’export : - <strong>RDS</strong> : Format natif R avec objets sf - <strong>GeoPackage</strong> : Standard OGC pour interopérabilité SIG - <strong>GeoParquet</strong> : Format orienté colonnes optimisé pour analyses big data</p>
-</section>
-</section>
-<section id="méthodologie" class="level2">
-<h2 class="anchored" data-anchor-id="méthodologie">Méthodologie</h2>
+</section></section><section id="méthodologie" class="level2"><h2 class="anchored" data-anchor-id="méthodologie">Méthodologie</h2>
 <ol type="1">
-<li><strong>Harmonisation des données SAPM</strong> : Consolidation des versions successives du système national (2002-2024).</li>
-<li><strong>Harmonisation des données WDPA</strong> : Construction d’une série temporelle mondiale (2010-2024) puis extraction Madagascar.</li>
-<li><strong>Création d’une base réglementaire</strong> : Extraction et structuration des textes juridiques via CNLEGIS.</li>
-<li><strong>Consolidation et appariement</strong> : Croisement spatial et textuel des sources multiples avec identification WDPAID.</li>
-<li><strong>Validation visuelle interactive</strong> : Outil Shiny permettant de comparer visuellement les sources et valider les correspondances.</li>
-<li><strong>Traitement des zonages secondaires</strong> : Identification et validation des subdivisions au sein des aires protégées.</li>
-<li><strong>Curation systématique</strong> : Documentation exhaustive des amendements dans les tables SAT/FAT avec références légales.</li>
-<li><strong>Export vers registre YAML</strong> : Transformation des tables de travail en registre canonique versionné.</li>
-<li><strong>Application des règles CAR</strong> : Consolidation automatisée WDPA + amendements = états temporels.</li>
-</ol>
-</section>
-<section id="guide-de-lecture" class="level2">
-<h2 class="anchored" data-anchor-id="guide-de-lecture">Guide de lecture</h2>
+<li>
+<strong>Harmonisation des données SAPM</strong> : Consolidation des versions successives du système national (2002-2024).</li>
+<li>
+<strong>Harmonisation des données WDPA</strong> : Construction d’une série temporelle mondiale (2010-2024) puis extraction Madagascar.</li>
+<li>
+<strong>Création d’une base réglementaire</strong> : Extraction et structuration des textes juridiques via CNLEGIS.</li>
+<li>
+<strong>Consolidation et appariement</strong> : Croisement spatial et textuel des sources multiples avec identification WDPAID.</li>
+<li>
+<strong>Validation visuelle interactive</strong> : Outil Shiny permettant de comparer visuellement les sources et valider les correspondances.</li>
+<li>
+<strong>Traitement des zonages secondaires</strong> : Identification et validation des subdivisions au sein des aires protégées.</li>
+<li>
+<strong>Curation systématique</strong> : Documentation exhaustive des amendements dans les tables SAT/FAT avec références légales.</li>
+<li>
+<strong>Export vers registre YAML</strong> : Transformation des tables de travail en registre canonique versionné.</li>
+<li>
+<strong>Application des règles CAR</strong> : Consolidation automatisée WDPA + amendements = états temporels.</li>
+</ol></section><section id="guide-de-lecture" class="level2"><h2 class="anchored" data-anchor-id="guide-de-lecture">Guide de lecture</h2>
 <p>Ce document est organisé en trois parties :</p>
 <p><strong>Partie 1 - Sources de données</strong> : Présentation et harmonisation des différentes sources spatiales (SAPM, WDPA) et juridiques (CNLEGIS) mobilisées pour reconstituer l’historique des aires protégées. Construction de séries temporelles cohérentes et appariement des identifiants.</p>
 <p><strong>Partie 2 - Consolidation et validation</strong> : Méthodologie d’appariement spatial et textuel des sources multiples, développement d’un outil de validation visuelle interactive (Shiny), et traitement systématique des zonages secondaires documentés par les gestionnaires.</p>
 <p><strong>Partie 3 - Production des amendements</strong> : Documentation exhaustive et systématique des corrections apportées aux données WDPA (erreurs de dates, statuts, géométries, protections temporaires). Export vers le registre YAML canonique. Mise en œuvre des règles de consolidation temporelle (CAR) pour générer automatiquement les états successifs à partir de WDPA et du registre d’amendements.</p>
-</section>
-<section id="données-et-reproductibilité" class="level2">
-<h2 class="anchored" data-anchor-id="données-et-reproductibilité">Données et reproductibilité</h2>
+</section><section id="données-et-reproductibilité" class="level2"><h2 class="anchored" data-anchor-id="données-et-reproductibilité">Données et reproductibilité</h2>
 <p>Les données sources (SAPM, WDPA, CNLEGIS) restent externes au dépôt, mais les principales sorties dérivées et le registre d’amendements sont maintenant versionnés ici. Cette redistribution des sorties dérivées de la WDPA est effectuée avec l’autorisation de l’UNEP-WCMC.</p>
 <p>Attention : les fichiers dérivés de la WDPA diffusés dans ce dépôt correspondent a un instantané historique limité a Madagascar, fondé sur la version de novembre 2025 de la WDPA. Ils peuvent donc devenir obsolètes. Pour accéder aux données officielles les plus récentes sur les aires protégées et conservées, consulter <a href="https://www.protectedplanet.net">Protected Planet</a>. Il est également possible, et recommandé, de reproduire une version à jour de ce jeu de données en téléchargeant la dernière version de la WDPA puis en réexecutant le protocole de consolidation documenté dans ce dépôt.</p>
 <p>Source de base a citer pour les sorties dérivées de la WDPA : <strong>UNEP-WCMC and IUCN (2025). Protected Planet: The World Database on Protected Areas (WDPA), version de novembre 2025. Cambridge, UK et Gland, Suisse. Disponible sur <a href="https://www.protectedplanet.net">Protected Planet</a>.</strong></p>
@@ -372,48 +335,42 @@ Pour faciliter la curation dans R, deux tables de travail sont utilisées durant
 <p>Le code R est entièrement documenté et exécutable.</p>
 <p>Le registre YAML d’amendements est versionné avec Git, permettant de tracer l’historique complet de chaque correction et de revenir à tout état antérieur. Les règles CAR étant codées explicitement, toute modification de la logique de consolidation est également tracée.</p>
 <p>Pour toute question sur l’accès aux données ou la reproduction des résultats, consulter le <a href="https://github.com/BETSAKA/conservation-dynamic-madagascar">README</a>.</p>
-</section>
-<section id="cas-dusage" class="level2">
-<h2 class="anchored" data-anchor-id="cas-dusage">Cas d’usage</h2>
+</section><section id="cas-dusage" class="level2"><h2 class="anchored" data-anchor-id="cas-dusage">Cas d’usage</h2>
 <p>Ce modèle de données permet de :</p>
-<section id="fiabiliser-et-enrichir-wdpa" class="level3">
-<h3 class="anchored" data-anchor-id="fiabiliser-et-enrichir-wdpa">Fiabiliser et enrichir WDPA</h3>
+<section id="fiabiliser-et-enrichir-wdpa" class="level3"><h3 class="anchored" data-anchor-id="fiabiliser-et-enrichir-wdpa">Fiabiliser et enrichir WDPA</h3>
 <ul>
-<li><strong>Identifier et corriger les erreurs</strong> : Dates erronées ou absentes, mauvais statuts, périmètres inexacts</li>
-<li><strong>Intégrer les protections temporaires</strong> : Décrets temporaires absents de WDPA mais documentés dans CNLEGIS</li>
-<li><strong>Documenter les changements de statut</strong> : Traçabilité des reclassements (p.&nbsp;ex. RS vers PN) ou abandons</li>
-<li><strong>Vérifier la robustesse d’études antérieures</strong> : Tester si les conclusions basées sur d’anciennes versions WDPA restent valides avec les données corrigées</li>
-</ul>
-</section>
-<section id="analyses-temporelles-robustes" class="level3">
-<h3 class="anchored" data-anchor-id="analyses-temporelles-robustes">Analyses temporelles robustes</h3>
+<li>
+<strong>Identifier et corriger les erreurs</strong> : Dates erronées ou absentes, mauvais statuts, périmètres inexacts</li>
+<li>
+<strong>Intégrer les protections temporaires</strong> : Décrets temporaires absents de WDPA mais documentés dans CNLEGIS</li>
+<li>
+<strong>Documenter les changements de statut</strong> : Traçabilité des reclassements (p. ex. RS vers PN) ou abandons</li>
+<li>
+<strong>Vérifier la robustesse d’études antérieures</strong> : Tester si les conclusions basées sur d’anciennes versions WDPA restent valides avec les données corrigées</li>
+</ul></section><section id="analyses-temporelles-robustes" class="level3"><h3 class="anchored" data-anchor-id="analyses-temporelles-robustes">Analyses temporelles robustes</h3>
 <ul>
-<li><strong>Études d’impact rigoureuses</strong> : Associer les interventions de conservation aux limites historiquement exactes</li>
-<li><strong>Analyses de déclassement</strong> : Quantifier et cartographier les réductions de surface (“degazetting”) avec dates précises</li>
-<li><strong>Évaluation de l’efficacité par zone</strong> : Comparer l’effet des zones noyaux vs zones tampons au fil du temps</li>
-<li><strong>Trajectoires de conservation</strong> : Retracer l’évolution complète du système d’aires protégées sur 24 ans</li>
-</ul>
-</section>
-<section id="gouvernance-et-transparence" class="level3">
-<h3 class="anchored" data-anchor-id="gouvernance-et-transparence">Gouvernance et transparence</h3>
+<li>
+<strong>Études d’impact rigoureuses</strong> : Associer les interventions de conservation aux limites historiquement exactes</li>
+<li>
+<strong>Analyses de déclassement</strong> : Quantifier et cartographier les réductions de surface (“degazetting”) avec dates précises</li>
+<li>
+<strong>Évaluation de l’efficacité par zone</strong> : Comparer l’effet des zones noyaux vs zones tampons au fil du temps</li>
+<li>
+<strong>Trajectoires de conservation</strong> : Retracer l’évolution complète du système d’aires protégées sur 24 ans</li>
+</ul></section><section id="gouvernance-et-transparence" class="level3"><h3 class="anchored" data-anchor-id="gouvernance-et-transparence">Gouvernance et transparence</h3>
 <ul>
-<li><strong>Associer chaque état à sa source réglementaire</strong> : Lien direct entre géométrie et texte juridique dans CNLEGIS</li>
-<li><strong>Auditabilité complète</strong> : Chaque modification documentée et traçable via Git et registre YAML</li>
-<li><strong>Reproductibilité scientifique</strong> : Code ouvert permettant de vérifier et critiquer les hypothèses temporelles</li>
-</ul>
-</section>
-</section>
-<section id="perspectives" class="level2">
-<h2 class="anchored" data-anchor-id="perspectives">Perspectives</h2>
+<li>
+<strong>Associer chaque état à sa source réglementaire</strong> : Lien direct entre géométrie et texte juridique dans CNLEGIS</li>
+<li>
+<strong>Auditabilité complète</strong> : Chaque modification documentée et traçable via Git et registre YAML</li>
+<li>
+<strong>Reproductibilité scientifique</strong> : Code ouvert permettant de vérifier et critiquer les hypothèses temporelles</li>
+</ul></section></section><section id="perspectives" class="level2"><h2 class="anchored" data-anchor-id="perspectives">Perspectives</h2>
 <p>Ce projet contribue à une meilleure compréhension des dynamiques de conservation et propose un cadre méthodologique réplicable dans d’autres contextes. En intégrant des pratiques ouvertes et transparentes (registre YAML versionné, règles CAR auditables), il répond aux défis de la gestion des données dans les pays en développement tout en offrant des outils adaptés aux besoins des chercheurs et gestionnaires.</p>
 <p>L’architecture YAML + CAR permet une <strong>extension collaborative</strong> : d’autres chercheurs peuvent proposer des amendements via pull requests GitHub, qui seront automatiquement intégrés lors de la prochaine génération des états temporels.</p>
 
 
-</section>
-</section>
-
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
+</section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";
     const anchorJS = new window.AnchorJS();
@@ -812,13 +769,11 @@ Pour faciliter la curation dans R, deux tables de travail sont utilisées durant
       }
     }
   });
-  </script>
-<nav class="page-navigation">
-  <div class="nav-page nav-page-previous">
+  </script><nav class="page-navigation"><div class="nav-page nav-page-previous">
   </div>
   <div class="nav-page nav-page-next">
       <a href="./01_sapm_data.html" class="pagination-link" aria-label="Harmonisation des données SAPM">
-        <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Harmonisation des données SAPM</span></span> <i class="bi bi-arrow-right-short"></i>
+        <span class="nav-page-text"><span class="chapter-number">1</span>  <span class="chapter-title">Harmonisation des données SAPM</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
@@ -827,4 +782,5 @@ Pour faciliter la curation dans R, deux tables de travail sont utilisées durant
 
 
 
-</body></html>
+</body>
+</html>
